@@ -125,6 +125,7 @@ export interface SnorlaxConfig {
   midWeekProgress?: MidWeekProgress;
   pushConfig?: PushNotificationConfig;
   halloweenEventActive?: boolean; // Evento de Halloween 2026: Doble Dulce (buff Fantasma, Baya Oram)
+  feastEventActive?: boolean;     // Semana de la comilona copiosa vol. 1 (16–23 nov 2026): Frutos Secos de Picoteo, "¡Lo que sea!", +30 puchero
 }
 
 export interface MealPlan {

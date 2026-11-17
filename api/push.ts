@@ -183,6 +183,12 @@ function computeFastestBagServer(pokemons: any[], config: any) {
   if (candidates.length === 0) return null;
 
   const hasGoodCamp = Boolean(config?.goodCampTicket);
+  const nowDate = new Date();
+  const isFeastActive =
+    nowDate >= new Date('2026-11-16T04:00:00') &&
+    nowDate <= new Date('2026-11-23T03:59:59') &&
+    config?.feastEventActive !== false;
+
   let fastest: {
     pokemonName: string;
     carryLimit: number;
@@ -196,8 +202,9 @@ function computeFastestBagServer(pokemons: any[], config: any) {
       .filter((s: any) => s.enabled || s.unlockLevel <= mon.level)
       .map((s: any) => s.name);
 
+    const isFeastIngMon = isFeastActive && mon.specialty === 'Ingredientes';
     const baseCarry = mon.carryLimit && mon.carryLimit > 0 ? mon.carryLimit : 18;
-    const effectiveCarry = hasGoodCamp ? Math.ceil(baseCarry * 1.2) : baseCarry;
+    const effectiveCarry = (hasGoodCamp ? Math.ceil(baseCarry * 1.2) : baseCarry) + (isFeastIngMon ? 10 : 0);
 
     let subSpeedRed = helpingBonusCount * 0.05;
     if (unlockedSubs.includes('Velocidad ayuda S')) subSpeedRed += 0.07;
@@ -221,12 +228,13 @@ function computeFastestBagServer(pokemons: any[], config: any) {
     const unlockedIngs = (mon.ingredients || []).filter(
       (ing: any) => ing.enabled || ing.unlockLevel <= mon.level
     );
-    const avgIngDrop =
+    const baseAvgIngDrop =
       unlockedIngs.length > 0
         ? unlockedIngs.reduce((sum: number, it: any) => sum + (it.count || 1), 0) / unlockedIngs.length
         : mon.specialty === 'Ingredientes'
         ? 2.2
         : 1.3;
+    const avgIngDrop = baseAvgIngDrop + (isFeastIngMon ? 2 : 0);
 
     const avgItemsPerHelp = (1 - ingRate) * berryDropCount + ingRate * avgIngDrop;
     const helpsToFill = effectiveCarry / Math.max(1, avgItemsPerHelp);

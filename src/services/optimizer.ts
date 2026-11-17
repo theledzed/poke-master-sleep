@@ -99,16 +99,56 @@ export function isTeamHealer(pokemon: Pokemon): boolean {
 
 // Detects if the official Halloween 2026: Doble Dulce event is active
 export function isHalloweenEventActive(config?: SnorlaxConfig): boolean {
-  if (config && typeof config.halloweenEventActive === 'boolean') {
-    return config.halloweenEventActive;
-  }
   // Auto-detect based on current real-world date during the event week: Oct 26 04:00 to Nov 2 03:59 (2026)
   const now = new Date();
   const start = new Date('2026-10-26T04:00:00');
   const end = new Date('2026-11-02T03:59:59');
   const inDateRange = now >= start && now <= end;
+  // Manual toggle only applies while the event is live (prevents a stale "true" from leaking into later weeks)
+  if (!inDateRange) return false;
+  if (config && typeof config.halloweenEventActive === 'boolean') {
+    return config.halloweenEventActive;
+  }
   if (!config) return inDateRange;
   return inDateRange && (!config.island || config.island === 'greengrass');
+}
+
+// ============================================================================
+// SEMANA DE LA COMILONA COPIOSA VOL. 1 (16 nov 04:00 – 23 nov 03:59, 2026) — Todas las zonas
+// ============================================================================
+export const FEAST_NUT = 'Frutos Secos de Picoteo';
+export const FEAST_EVENT_START = new Date('2026-11-16T04:00:00');
+export const FEAST_EVENT_END = new Date('2026-11-23T03:59:59');
+export const FEAST_POT_BONUS = 30;          // +30 ingredientes en el puchero
+export const FEAST_CARRY_BONUS = 10;        // +10 inventario para especialistas en Ingredientes
+export const FEAST_NUT_MULTIPLIER = 1.5;    // x1.5 vigor de recetas con Frutos Secos y de cada Fruto Seco extra
+
+export function isFeastEventLive(now: Date = new Date()): boolean {
+  return now >= FEAST_EVENT_START && now <= FEAST_EVENT_END;
+}
+
+export function isFeastEventActive(config?: SnorlaxConfig): boolean {
+  if (!isFeastEventLive()) return false;
+  if (config && typeof config.feastEventActive === 'boolean') return config.feastEventActive;
+  return true;
+}
+
+export function recipeUsesFeastNut(recipe: Recipe): boolean {
+  return (recipe.ingredients[FEAST_NUT] || 0) > 0;
+}
+
+// Effective recipe base vigor (dish level + event x1.5 when the recipe requires Frutos Secos de Picoteo)
+export function getEffectiveRecipeVigor(recipe: Recipe, config: SnorlaxConfig): number {
+  const lvl = config.recipeLevels?.[recipe.name] || 1;
+  let vigor = recipe.baseVigor * (1 + (DISH_LEVEL_BONUS[lvl] || 0) / 100);
+  if (isFeastEventActive(config) && recipeUsesFeastNut(recipe)) vigor *= FEAST_NUT_MULTIPLIER;
+  return Math.round(vigor);
+}
+
+// Recipes Snorlax accepts this week ("¡Lo que sea!" during the feast event = every category)
+export function getAllowedRecipes(config: SnorlaxConfig): Recipe[] {
+  if (isFeastEventActive(config)) return RECIPES;
+  return RECIPES.filter(r => r.type === config.dishType);
 }
 
 // Check if a Pokemon is Ghost type (benefits from Halloween 2026 buffs)
@@ -493,6 +533,10 @@ export function getEffectivePotCapacity(config: SnorlaxConfig): number {
   if (config.goodCampTicket) {
     capacity += Math.ceil(capacity * 0.5);
   }
+  // Semana de la comilona copiosa: +30 ingredientes planos en el puchero
+  if (isFeastEventActive(config)) {
+    capacity += FEAST_POT_BONUS;
+  }
   return capacity;
 }
 
@@ -594,13 +638,21 @@ export function calculatePokemonProduction(
     totalInventory = Math.round(totalInventory * 1.20);
   }
 
+  // Semana de la comilona copiosa: Ingredient specialists get +10 carry, +1 extra ingredient and +1 Frutos Secos per ingredient help
+  const isFeastIngMon = isFeastEventActive(config) && pokemon.specialty === 'Ingredientes';
+  if (isFeastIngMon) {
+    totalInventory += FEAST_CARRY_BONUS;
+  }
+  const feastExtraIng = isFeastIngMon ? 1 : 0;
+  const feastNutPerHelp = isFeastIngMon ? 1 : 0;
+
   // Halloween 2026 Ghost Buff Detection:
   const isEvent = isHalloweenEventActive(config);
   const isGhost = isGhostPokemon(pokemon);
-  const extraIng = (isEvent && isGhost) ? 1 : 0;
+  const extraIng = ((isEvent && isGhost) ? 1 : 0) + feastExtraIng;
 
   // Average inventory slots filled per help:
-  const avgItemsPerHelp = (1 - ingChance) * berriesPerHelp + ingChance * (2.2 + extraIng);
+  const avgItemsPerHelp = (1 - ingChance) * berriesPerHelp + ingChance * (2.2 + extraIng + feastNutPerHelp);
   const helpsToFill = totalInventory / Math.max(1, avgItemsPerHelp);
   const timeToFillHours = (helpsToFill * effectiveFrequency) / 3600;
 
@@ -632,6 +684,11 @@ export function calculatePokemonProduction(
       const produced = Math.round(helpsPerSlot * (slot.count + extraIng));
       dailyIngredients[slot.name] = (dailyIngredients[slot.name] || 0) + produced;
     }
+  }
+
+  // Semana de la comilona copiosa: +1 Frutos Secos de Picoteo garantizado en cada ayuda de ingrediente
+  if (feastNutPerHelp > 0 && totalIngHelps > 0) {
+    dailyIngredients[FEAST_NUT] = (dailyIngredients[FEAST_NUT] || 0) + Math.round(totalIngHelps * feastNutPerHelp);
   }
 
   // 9. Skill production (x1.25 trigger rate & +3 skill levels for Ghost type during Halloween 2026)
@@ -695,21 +752,15 @@ export function planTeamMeals(
   const bonusPotPerMeal = Math.max(0, Math.min(200, Math.round(cookingSkillBonuses?.bonusPotPerMeal || 0)));
   const effectivePotPerMeal = basePotCapacity + bonusPotPerMeal;
 
-  // STRICT RULE 1: Only recipes of the week's dish type whose total ingredients <= effectivePotPerMeal
-  const fittingRecipes = RECIPES.filter(r => {
-    if (r.type !== config.dishType) return false;
+  // STRICT RULE 1: Only recipes Snorlax accepts this week (dish type, or ANY during "¡Lo que sea!") whose total ingredients <= effectivePotPerMeal
+  const isFeast = isFeastEventActive(config);
+  const fittingRecipes = getAllowedRecipes(config).filter(r => {
     const requiredTotal = Object.values(r.ingredients).reduce((a, b) => a + b, 0);
     return requiredTotal <= effectivePotPerMeal;
   });
 
-  // Sort candidate recipes by effective vigor (considering user's recipe level bonus) descending
-  fittingRecipes.sort((a, b) => {
-    const lvlA = config.recipeLevels?.[a.name] || 1;
-    const lvlB = config.recipeLevels?.[b.name] || 1;
-    const vigA = a.baseVigor * (1 + (DISH_LEVEL_BONUS[lvlA] || 0) / 100);
-    const vigB = b.baseVigor * (1 + (DISH_LEVEL_BONUS[lvlB] || 0) / 100);
-    return vigB - vigA;
-  });
+  // Sort candidate recipes by effective vigor (recipe level bonus + feast x1.5 for Frutos Secos recipes) descending
+  fittingRecipes.sort((a, b) => getEffectiveRecipeVigor(b, config) - getEffectiveRecipeVigor(a, config));
 
   // Expected multiplier for Extra Tasty (Riquísimo), including persistent skill stacking (RaenonX model):
   // Base: Mon-Sat 10% chance of 2x (+1.0x), Sun 30% chance of 3x (+2.0x). Max bonus stack = +70%.
@@ -782,8 +833,7 @@ export function planTeamMeals(
     if (isRealRecipe) {
       recipeIngCount = Object.values(chosenRecipe.ingredients).reduce((a, b) => a + b, 0);
       recipeLevel = config.recipeLevels?.[chosenRecipe.name] || 1;
-      const levelBonusPercent = DISH_LEVEL_BONUS[recipeLevel] || 0;
-      recipeVigor = Math.round(chosenRecipe.baseVigor * (1 + levelBonusPercent / 100));
+      recipeVigor = getEffectiveRecipeVigor(chosenRecipe, config);
     }
 
     chosenMealRecipes.push({
@@ -809,7 +859,8 @@ export function planTeamMeals(
       .map(([name, qty]) => ({
         name,
         qty,
-        unitVigor: INGREDIENTS[name]?.vigor || 100
+        // Feast event: every extra Frutos Secos de Picoteo beyond the recipe is worth x1.5
+        unitVigor: Math.round((INGREDIENTS[name]?.vigor || 100) * (isFeast && name === FEAST_NUT ? FEAST_NUT_MULTIPLIER : 1))
       }))
       .sort((a, b) => b.unitVigor - a.unitVigor);
 
@@ -1034,6 +1085,14 @@ export function evaluateTeam(team: Pokemon[], config: SnorlaxConfig): OptimizedT
   if (isEvent && ghostCount > 0) {
     highlights.push(`🎃 Bonus Halloween activo: ${ghostCount} Pokémon Fantasma (+1 ingrediente, x1,25 activación, +3 niveles de habilidad).`);
   }
+  const isFeast = isFeastEventActive(config);
+  if (isFeast) {
+    const ingMonCount = team.filter(p => p.specialty === 'Ingredientes').length;
+    const nutQty = dailyIngredientProduction[FEAST_NUT] || 0;
+    highlights.push(
+      `🥜 Comilona copiosa activa: Puchero +30 ing., categoría "¡Lo que sea!", ${ingMonCount} esp. Ingredientes (+1 ing, +1 Frutos Secos/ayuda, +10 inv.${nutQty > 0 ? ` → ~${nutQty} Frutos Secos/día` : ''}) y ×1,5 vigor con Frutos Secos.`
+    );
+  }
   if (hasEffectiveHealer) {
     highlights.push(`Sanador activo (+${Math.round(totalDailyHealedEnergy)} energía/día, factor ${teamEnergyFactor.toFixed(2)}x).`);
   } else if (totalDailyHealedEnergy > 0) {
@@ -1095,26 +1154,36 @@ function getPokemonScore(pokemon: Pokemon, config: SnorlaxConfig, reachablePotCa
   const berryDaily = dailyHelps * (isFavorite ? 2 : 1) * berryVal * berries * (1 - ingRate);
   score += berryDaily;
 
-  // 2. Ingredient Score: check if ingredients match fitting recipes (including pot-expander reachable recipes)
+  // 2. Ingredient Score: check if ingredients match fitting recipes (including pot-expander reachable recipes & "¡Lo que sea!")
+  const isFeast = isFeastEventActive(config);
   const activeIngs = pokemon.ingredients.filter(i => i.enabled);
   let ingValuation = 0;
-  const fittingRecipes = RECIPES.filter(
-    r => r.type === config.dishType && Object.values(r.ingredients).reduce((a, b) => a + b, 0) <= reachablePotCapacity
+  const fittingRecipes = getAllowedRecipes(config).filter(
+    r => Object.values(r.ingredients).reduce((a, b) => a + b, 0) <= reachablePotCapacity
   );
 
   for (const slot of activeIngs) {
-    const unitVigor = INGREDIENTS[slot.name]?.vigor || 100;
+    const baseUnitVigor = INGREDIENTS[slot.name]?.vigor || 100;
+    const unitVigor = isFeast && slot.name === FEAST_NUT ? Math.round(baseUnitVigor * FEAST_NUT_MULTIPLIER) : baseUnitVigor;
     let matchBonus = 1.0;
     for (const r of fittingRecipes) {
       if (r.ingredients[slot.name]) {
-        matchBonus += (r.baseVigor / 1000) * 0.3;
+        const effRecipeVigor = getEffectiveRecipeVigor(r, config);
+        matchBonus += (effRecipeVigor / 1000) * 0.3;
       }
     }
-    ingValuation += slot.count * unitVigor * matchBonus;
+    const extraCount = isFeast && pokemon.specialty === 'Ingredientes' ? 1 : 0;
+    ingValuation += (slot.count + extraCount) * unitVigor * matchBonus;
+  }
+
+  // During Feast event, Ingredient specialists also drop +1 guaranteed Frutos Secos de Picoteo per ingredient help
+  if (isFeast && pokemon.specialty === 'Ingredientes') {
+    const nutVigor = Math.round((INGREDIENTS[FEAST_NUT]?.vigor || 112) * FEAST_NUT_MULTIPLIER);
+    ingValuation += nutVigor * 2.2;
   }
 
   if (pokemon.specialty === 'Ingredientes') {
-    score += ingValuation * 25;
+    score += ingValuation * (isFeast ? 32 : 25);
   } else if (pokemon.specialty === 'Todo') {
     score += ingValuation * 20;
   } else {
@@ -1215,10 +1284,10 @@ export function optimizeTeam(
   // Bucket 3: Top 8 Skills / Cooking Support (Mismagius, Magnezone, Dedenne, Ampharos, Mew, etc.)
   skillMons.slice(0, 8).forEach(x => addPokemon(x.pokemon));
 
-  // Bucket 4: CRITICAL INGREDIENT QUOTAS (including recipes unlocked by Pot Expanders!):
+  // Bucket 4: CRITICAL INGREDIENT QUOTAS (including recipes unlocked by Pot Expanders & "¡Lo que sea!"):
   const requiredIngredients = new Set<string>();
-  RECIPES
-    .filter(r => r.type === config.dishType && Object.values(r.ingredients).reduce((a, b) => a + b, 0) <= reachablePotCapacity)
+  getAllowedRecipes(config)
+    .filter(r => Object.values(r.ingredients).reduce((a, b) => a + b, 0) <= reachablePotCapacity)
     .forEach(r => {
       Object.keys(r.ingredients).forEach(ing => requiredIngredients.add(ing));
     });

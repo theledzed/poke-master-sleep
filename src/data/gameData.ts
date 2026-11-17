@@ -25,7 +25,9 @@ export const INGREDIENTS: Record<string, IngredientMeta> = {
   'Maíz Verdegal': { name: 'Maíz Verdegal', vigor: 140, aliases: ['maíz verdegal', 'maiz verdegal', 'maíz', 'maiz'] },
   'Café Estimulante': { name: 'Café Estimulante', vigor: 153, aliases: ['café estimulante', 'cafe estimulante', 'café', 'cafe'] },
   'Calabaza Suculenta': { name: 'Calabaza Suculenta', vigor: 250, aliases: ['calabaza suculenta', 'calabaza'] },
-  'Aguacate': { name: 'Aguacate', vigor: 162, aliases: ['aguacate'] }
+  'Aguacate': { name: 'Aguacate', vigor: 162, aliases: ['aguacate'] },
+  // Nuevo (Semana de la comilona copiosa, nov 2026). Vigor 112 verificado: Curri "Bomba Germen" = (15×112 + 12×250 + 12×140) × 1.25 = 7950
+  'Frutos Secos de Picoteo': { name: 'Frutos Secos de Picoteo', vigor: 112, aliases: ['frutos secos de picoteo', 'frutos secos', 'picoteo', 'snackable nuts', 'nueces'] }
 };
 
 export function normalizeIngredientName(raw: string): string {
@@ -255,6 +257,14 @@ export const RECIPES: Recipe[] = [
     ingredients: { 'Jengibre': 39, 'Seta Sabrosa': 31, 'Hierba Picante': 22, 'Fiambre Vegetariano': 20 },
     description: 'La explosión de sabor de las especias despierta los sentidos.'
   },
+  {
+    id: 'curry-26',
+    name: 'Curri con Naan "Bomba Germen"',
+    type: 'curry',
+    baseVigor: 7950,
+    ingredients: { 'Frutos Secos de Picoteo': 15, 'Calabaza Suculenta': 12, 'Maíz Verdegal': 12 },
+    description: 'Nueva receta (nov 2026). Curri dulce de calabaza y maíz con naan de frutos secos.'
+  },
 
   // --- ENSALADAS ---
   {
@@ -464,6 +474,14 @@ export const RECIPES: Recipe[] = [
     baseVigor: 84041,
     ingredients: { 'Aguacate': 28, 'Maíz Verdegal': 25, 'Hierba Picante': 30, 'Soja Verdegal': 32 },
     description: 'Los crujientes totopos son el acompañamiento perfecto para la salsa.'
+  },
+  {
+    id: 'salad-27',
+    name: 'Wrap de Ensalada "Hierba Lazo"',
+    type: 'salad',
+    baseVigor: 26350,
+    ingredients: { 'Frutos Secos de Picoteo': 30, 'Aguacate': 22, 'Jengibre': 36, 'Siestomate': 33 },
+    description: 'Nueva receta (nov 2026). Crujientes frutos secos envueltos con verduras frescas.'
   },
 
   // --- POSTRES Y BEBIDAS ---
@@ -682,6 +700,14 @@ export const RECIPES: Recipe[] = [
     baseVigor: 25484,
     ingredients: { 'Miel': 38, 'Maíz Verdegal': 28, 'Aceite Puro': 28, 'Cacao Relajante': 21 },
     description: 'Dulce hecho con masa a base de cacao y bañado en Miel.'
+  },
+  {
+    id: 'dessert-28',
+    name: 'Brazo de Gitano de Cola de Slowpoke',
+    type: 'dessert',
+    baseVigor: 19846,
+    ingredients: { 'Frutos Secos de Picoteo': 26, 'Cola de Slowpoke': 10, 'Soja Verdegal': 22, 'Huevo Selecto': 33 },
+    description: 'Nueva receta (nov 2026). Bizcocho enrollado con frutos secos y un toque de Cola de Slowpoke.'
   }
 ];
 

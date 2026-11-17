@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Pokemon, SnorlaxConfig, OptimizedTeamResult, Specialty, MidWeekProgress } from '../types/pokemon';
-import { evaluateTeam, getEffectivePotCapacity } from '../services/optimizer';
+import { evaluateTeam, getEffectivePotCapacity, isFeastEventActive } from '../services/optimizer';
 import { PokemonCard } from './PokemonCard';
 import {
   getPokemonArtworkUrl,
@@ -343,12 +343,13 @@ export const TeamSimulatorView: React.FC<TeamSimulatorViewProps> = ({
           {/* Snorlax Context Pills */}
           <div className="flex flex-wrap items-center gap-2 bg-white/[0.06] p-2 rounded-full border border-white/10 self-start md:self-auto text-xs shadow-inner">
             <span className="flex items-center gap-1.5 text-slate-200 font-bold px-3 py-1 rounded-full bg-white/5 border border-white/10">
-              <span>{config.dishType === 'curry' ? '🍲' : config.dishType === 'salad' ? '🥗' : '☕'}</span>
-              <span className="capitalize">{config.dishType === 'curry' ? 'Curris' : config.dishType === 'salad' ? 'Ensaladas' : 'Postres'}</span>
+              <span>{isFeastEventActive(config) ? '🍽️' : (config.dishType === 'curry' ? '🍲' : config.dishType === 'salad' ? '🥗' : '☕')}</span>
+              <span className="capitalize">{isFeastEventActive(config) ? '¡Lo que sea!' : (config.dishType === 'curry' ? 'Curris' : config.dishType === 'salad' ? 'Ensaladas' : 'Postres')}</span>
             </span>
 
             <span className="text-slate-200 tabular-nums font-bold px-3 py-1 rounded-full bg-white/5 border border-white/10 flex items-center gap-1">
               <span>Puchero: {getEffectivePotCapacity(config)}</span>
+              {isFeastEventActive(config) && <span className="text-amber-200 text-[10px]">🥜 (+30)</span>}
               {config.goodCampTicket && <span className="text-purple-200 text-[10px]">🏕️ (+50%)</span>}
             </span>
 

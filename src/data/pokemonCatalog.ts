@@ -1202,6 +1202,22 @@ export const POKEMON_SPECIES_CATALOG: SpeciesCatalogEntry[] = [
     ingredients: ['Soja Verdegal', 'Puerro Grueso', 'Aceite Puro'],
     frequencyStr: '41 min 40s'
   },
+  {
+    name: 'Cottonee',
+    specialty: 'Ingredientes',
+    berry: 'Baya Meloc',
+    mainSkill: 'Carga energía S',
+    ingredients: ['Frutos Secos de Picoteo', 'Aguacate', 'Siestomate'],
+    frequencyStr: '1h 10min 0s'
+  },
+  {
+    name: 'Whimsicott',
+    specialty: 'Ingredientes',
+    berry: 'Baya Meloc',
+    mainSkill: 'Carga energía S',
+    ingredients: ['Frutos Secos de Picoteo', 'Aguacate', 'Siestomate'],
+    frequencyStr: '43 min 20s'
+  },
 
   // ==========================================
   // ESPECIALIDAD: HABILIDADES (WikiDex Páginas 12 a 18)

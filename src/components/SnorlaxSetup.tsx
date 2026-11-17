@@ -3,8 +3,9 @@ import { createPortal } from 'react-dom';
 import { SnorlaxConfig, DishType } from '../types/pokemon';
 import { ISLANDS, BERRIES, POT_SIZES, CANONICAL_BERRIES } from '../data/gameData';
 import { getBerrySpriteUrl, getRankPokeballUrl } from '../services/pokeApiService';
-import { isHalloweenEventActive } from '../services/optimizer';
+import { isHalloweenEventActive, isFeastEventActive, isFeastEventLive, getEffectivePotCapacity } from '../services/optimizer';
 import { HalloweenEventModal } from './HalloweenEventModal';
+import { FeastEventModal } from './FeastEventModal';
 import {
   Sparkles,
   MapPin,
@@ -39,8 +40,11 @@ export const SnorlaxSetup: React.FC<SnorlaxSetupProps> = ({
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [activeBerrySlot, setActiveBerrySlot] = useState<number>(0);
   const [isHalloweenModalOpen, setIsHalloweenModalOpen] = useState(false);
+  const [isFeastModalOpen, setIsFeastModalOpen] = useState(false);
 
   const isEventActive = isHalloweenEventActive(config);
+  const isFeastLive = isFeastEventLive();
+  const isFeastActive = isFeastEventActive(config);
   const isGreengrass = !config.island || config.island === 'greengrass';
   const hasOramFavorite = config.favoriteBerries.some(b => b.trim() === 'Baya Oram');
 
@@ -101,12 +105,10 @@ export const SnorlaxSetup: React.FC<SnorlaxSetupProps> = ({
     { id: 'dessert', label: 'Postres y Bebidas', icon: Coffee }
   ];
 
-  const dishEmoji = config.dishType === 'curry' ? '🍲' : config.dishType === 'salad' ? '🥗' : '☕';
-  const dishLabel = config.dishType === 'curry' ? 'Curris' : config.dishType === 'salad' ? 'Ensaladas' : 'Postres';
+  const dishEmoji = isFeastActive ? '🍽️' : (config.dishType === 'curry' ? '🍲' : config.dishType === 'salad' ? '🥗' : '☕');
+  const dishLabel = isFeastActive ? '¡Lo que sea!' : (config.dishType === 'curry' ? 'Curris' : config.dishType === 'salad' ? 'Ensaladas' : 'Postres');
 
-  const effectivePot = config.goodCampTicket
-    ? Math.floor(config.potSize * 1.5)
-    : config.potSize;
+  const effectivePot = getEffectivePotCapacity(config);
 
   return (
     <>
@@ -243,6 +245,72 @@ export const SnorlaxSetup: React.FC<SnorlaxSetupProps> = ({
           </div>
         </div>
       </div>
+
+      {/* SEMANA DE LA COMILONA COPIOSA VOL. 1 BANNER */}
+      {isFeastLive && (
+        <div className="mt-3 p-3 sm:p-3.5 rounded-[22px] bg-gradient-to-r from-amber-950/75 via-stone-950/75 to-slate-950/80 border border-amber-500/30 backdrop-blur-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[0_4px_20px_rgba(245,158,11,0.12)] relative overflow-hidden animate-fade-in">
+          <div className="absolute -right-8 -top-8 w-28 h-28 bg-amber-500/15 rounded-full blur-2xl pointer-events-none" />
+
+          <div className="flex items-center gap-3 min-w-0 relative z-10">
+            <div className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-lg shadow-inner flex-shrink-0">
+              <span>🥜</span>
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-display font-bold text-white text-xs sm:text-sm tracking-tight">
+                  Semana de la comilona copiosa vol. 1
+                </span>
+                <span className={`text-[10px] font-bold px-2 py-0.2 rounded-full border ${
+                  isFeastActive
+                    ? 'bg-amber-500/25 text-amber-200 border-amber-400/30'
+                    : 'bg-white/10 text-white/60 border-white/15'
+                }`}>
+                  {isFeastActive ? 'Bonus Activo' : 'Bonus Pausado'}
+                </span>
+                <span className="text-[10px] font-bold px-2 py-0.2 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
+                  🍽️ ¡Lo que sea! • Puchero +30
+                </span>
+              </div>
+              <div className="flex items-center gap-2 text-[11px] text-amber-200/80 mt-0.5 flex-wrap font-medium">
+                <span>🎒 Esp. Ingredientes: +1 ing. + Frutos Secos ×1 + 10 inv.</span>
+                <span>•</span>
+                <span>⚡ Platos con Frutos Secos ×1,5</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 self-end sm:self-auto flex-shrink-0 relative z-10">
+            <button
+              type="button"
+              onClick={() => onChangeConfig({ ...config, feastEventActive: !isFeastActive })}
+              className={`px-3 py-1.5 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5 border ${
+                isFeastActive
+                  ? 'bg-amber-500/25 hover:bg-amber-500/35 text-amber-100 border-amber-400/40'
+                  : 'bg-white/10 hover:bg-white/15 text-white/70 border-white/15'
+              }`}
+              title="Activar o pausar los bonus del evento en el optimizador"
+            >
+              <span>{isFeastActive ? '✓ Activo' : 'Activar'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsFeastModalOpen(true)}
+              className="btn-dreamy-ghost px-3.5 py-1.5 text-xs rounded-full font-bold text-amber-200 border-amber-400/40 hover:bg-amber-500/20 flex items-center gap-1.5"
+            >
+              <span>Ver Guía & Recetas</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* FEAST EVENT DETAILS MODAL */}
+      <FeastEventModal
+        isOpen={isFeastModalOpen}
+        onClose={() => setIsFeastModalOpen(false)}
+        config={config}
+        onChangeConfig={onChangeConfig}
+      />
 
       {/* HALLOWEEN 2026 EVENT BANNER */}
       {isEventActive && (
@@ -413,10 +481,18 @@ export const SnorlaxSetup: React.FC<SnorlaxSetupProps> = ({
 
               {/* STEP 2: MENU CULINARIO */}
               {step === 2 && (
-                <div key={2} className="animate-dreamy-tab-enter">
-                  <label className="block text-xs font-bold text-white uppercase tracking-wider mb-3">
+                <div key={2} className="animate-dreamy-tab-enter space-y-3">
+                  <label className="block text-xs font-bold text-white uppercase tracking-wider">
                     2. ¿Qué tipo de plato pide tu Snorlax?
                   </label>
+                  {isFeastActive && (
+                    <div className="p-3 rounded-2xl bg-amber-950/40 border border-amber-500/30 flex items-center gap-2 text-xs text-amber-200">
+                      <span>🥜</span>
+                      <span>
+                        <strong>Semana de la comilona copiosa activa:</strong> Snorlax tiene categoría <strong>"¡Lo que sea!"</strong> y el optimizador evalúa automáticamente Curris, Ensaladas y Postres.
+                      </span>
+                    </div>
+                  )}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {dishTypes.map((dish) => {
                       const Icon = dish.icon;

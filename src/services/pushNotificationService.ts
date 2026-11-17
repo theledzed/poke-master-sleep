@@ -1,5 +1,6 @@
 import { Pokemon, PushNotificationConfig, PushSubscriptionRecord, SnorlaxConfig } from '../types/pokemon';
 import { ProfileId, PROFILES } from './supabase';
+import { isFeastEventActive } from './optimizer';
 
 // Project VAPID Public Key (matches server-side keypair; overridable via VITE_VAPID_PUBLIC_KEY)
 const env = ((import.meta as any).env || {}) as Record<string, string | undefined>;
@@ -124,9 +125,10 @@ export function computeFastestTeamBagFill(
       .filter((s) => s.enabled || s.unlockLevel <= mon.level)
       .map((s) => s.name);
 
-    // 1. Carry limit (including Good Camp Ticket +20%)
+    // 1. Carry limit (including Good Camp Ticket +20% and Feast Event +10 for Ingredient specialists)
+    const isFeastIngMon = isFeastEventActive(config) && mon.specialty === 'Ingredientes';
     const baseCarry = mon.carryLimit && mon.carryLimit > 0 ? mon.carryLimit : 18;
-    const effectiveCarry = hasGoodCamp ? Math.ceil(baseCarry * 1.2) : baseCarry;
+    const effectiveCarry = (hasGoodCamp ? Math.ceil(baseCarry * 1.2) : baseCarry) + (isFeastIngMon ? 10 : 0);
 
     // 2. Subskill speed reduction (capped at 35% per official Pokémon Sleep formula)
     let subSpeedReduction = helpingBonusCount * 0.05;
@@ -156,12 +158,13 @@ export function computeFastestTeamBagFill(
     const unlockedIngs = (mon.ingredients || []).filter(
       (ing) => ing.enabled || ing.unlockLevel <= mon.level
     );
-    const avgIngDrop =
+    const baseAvgIngDrop =
       unlockedIngs.length > 0
         ? unlockedIngs.reduce((sum, item) => sum + (item.count || 1), 0) / unlockedIngs.length
         : mon.specialty === 'Ingredientes'
         ? 2.2
         : 1.3;
+    const avgIngDrop = baseAvgIngDrop + (isFeastIngMon ? 2 : 0); // +1 normal ing + 1 Frutos Secos de Picoteo
 
     const avgItemsPerHelp = (1 - ingRate) * berryDropCount + ingRate * avgIngDrop;
     const helpsToFill = effectiveCarry / Math.max(1, avgItemsPerHelp);

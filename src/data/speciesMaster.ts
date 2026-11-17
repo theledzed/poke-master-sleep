@@ -10611,6 +10611,90 @@ export const SPECIES_MASTER_DATA: MasterSpecies[] = [
       }
     },
     "avatarUrl": "/images/avatar/portrait/clodsire.png"
+  },
+  {
+    "id": "cottonee",
+    "dexNumber": 546,
+    "name": "Cottonee",
+    "specialty": "Ingredientes",
+    "type": "fairy",
+    "berry": "Baya Meloc",
+    "mainSkill": "Carga energía S",
+    "baseFrequency": 4200,
+    "frequencyStr": "1h 10min 0s",
+    "ingredientRate": 23.0,
+    "skillRate": 3.2,
+    "carryLimit": 10,
+    "friendshipPoints": 5,
+    "evolutionCount": 0,
+    "evolutionLeft": 1,
+    "isFullyEvolved": false,
+    "sleepType": "snoozing",
+    "ingredients": [
+      "Frutos Secos de Picoteo",
+      "Aguacate",
+      "Siestomate"
+    ],
+    "ingredientSlots": {
+      "slot1": {
+        "name": "Frutos Secos de Picoteo",
+        "c1": 2,
+        "c2": 5,
+        "c3": 7
+      },
+      "slot2": {
+        "name": "Aguacate",
+        "c2": 4,
+        "c3": 6
+      },
+      "slot3": {
+        "name": "Siestomate",
+        "c3": 7
+      }
+    },
+    "avatarUrl": "/images/avatar/portrait/cottonee.png"
+  },
+  {
+    "id": "whimsicott",
+    "dexNumber": 547,
+    "name": "Whimsicott",
+    "specialty": "Ingredientes",
+    "type": "fairy",
+    "berry": "Baya Meloc",
+    "mainSkill": "Carga energía S",
+    "baseFrequency": 2600,
+    "frequencyStr": "43 min 20s",
+    "ingredientRate": 26.2,
+    "skillRate": 3.8,
+    "carryLimit": 17,
+    "friendshipPoints": 20,
+    "evolutionCount": 1,
+    "evolutionLeft": 0,
+    "isFullyEvolved": true,
+    "sleepType": "snoozing",
+    "ingredients": [
+      "Frutos Secos de Picoteo",
+      "Aguacate",
+      "Siestomate"
+    ],
+    "ingredientSlots": {
+      "slot1": {
+        "name": "Frutos Secos de Picoteo",
+        "c1": 2,
+        "c2": 5,
+        "c3": 7
+      },
+      "slot2": {
+        "name": "Aguacate",
+        "c2": 4,
+        "c3": 6
+      },
+      "slot3": {
+        "name": "Siestomate",
+        "c3": 7
+      }
+    },
+    "avatarUrl": "/images/avatar/portrait/whimsicott.png"
   }
 ];
 

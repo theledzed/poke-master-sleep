@@ -4,6 +4,7 @@ import { INGREDIENTS } from '../data/gameData';
 import { getIngredientSpriteUrl, getDishImageUrl } from '../services/pokeApiService';
 import { scanPotScreenshots, prewarmScreenshotCompression, ScannedPotData } from '../services/ocrService';
 import { solveOptimalRecipes, SolvedRecipeResult } from '../services/recipeSolver';
+import { isFeastEventActive, getEffectivePotCapacity } from '../services/optimizer';
 import {
   Camera,
   Upload,
@@ -63,9 +64,11 @@ export const ChefAssistantView: React.FC<ChefAssistantViewProps> = ({
   }, [isScanning]);
 
   // Pot & Dish settings
-  const [potSize, setPotSize] = useState<number>(() => config?.potSize || 57);
+  const isFeast = isFeastEventActive(config);
+  const [potSize, setPotSize] = useState<number>(() => (config ? getEffectivePotCapacity(config) : 57));
   const [islandBonus, setIslandBonus] = useState<number>(0); // e.g. +3%
   const [selectedType, setSelectedType] = useState<DishType | 'all'>(() => {
+    if (isFeast) return 'all';
     return config?.dishType || 'all';
   });
 
@@ -200,9 +203,10 @@ export const ChefAssistantView: React.FC<ChefAssistantViewProps> = ({
       potSize,
       dishType: selectedType,
       recipeLevels: config?.recipeLevels,
-      islandBonusPercent: islandBonus
+      islandBonusPercent: islandBonus,
+      feastEventActive: isFeast
     });
-  }, [inventory, potSize, selectedType, config?.recipeLevels, islandBonus]);
+  }, [inventory, potSize, selectedType, config?.recipeLevels, islandBonus, isFeast]);
 
   const totalIngredientsCount = useMemo(() => {
     return Object.values(inventory).reduce((a, b) => a + b, 0);

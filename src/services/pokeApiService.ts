@@ -96,6 +96,7 @@ export const POKEMON_DEX_MAP: Record<string, number> = {
 
   // Gen 5 & beyond
   'munna': 517, 'musharna': 518,
+  'cottonee': 546, 'whimsicott': 547,
   'dwebble': 557, 'crustle': 558,
   'foongus': 590, 'amoonguss': 591,
   'rufflet': 627, 'braviary': 628,
@@ -417,8 +418,12 @@ export const INGREDIENT_LOCAL_ASSETS: Record<string, string> = {
   'tomato': 'tomato'
 };
 
+// Ingredientes sin asset local todavía -> emoji/sprite de respaldo
+// (Frutos Secos de Picoteo usa el sprite de "Baya Nanab" de PokeAPI hasta tener arte oficial)
+
 // Map Pokemon Sleep Ingredients to Official PokeAPI Item Sprites (fallback)
 export const INGREDIENT_ITEM_SPRITES: Record<string, string> = {
+  'Frutos Secos de Picoteo': 'nanab-berry',
   'Leche Mu-mu': 'moomoo-milk',
   'Miel': 'honey',
   'Cola de Slowpoke': 'slowpoke-tail',

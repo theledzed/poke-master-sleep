@@ -33,6 +33,7 @@ export interface SolverOptions {
   dishType?: DishType | 'all';
   recipeLevels?: Record<string, number>;
   islandBonusPercent?: number; // e.g. 3 for +3%
+  feastEventActive?: boolean;  // Semana de la comilona copiosa: x1.5 en recetas con Frutos Secos y en Frutos Secos extra
 }
 
 /**
@@ -49,7 +50,8 @@ export function solveOptimalRecipes(options: SolverOptions): {
     potSize,
     dishType = 'all',
     recipeLevels = {},
-    islandBonusPercent = 0
+    islandBonusPercent = 0,
+    feastEventActive = false
   } = options;
 
   const islandMultiplier = 1 + (islandBonusPercent / 100);
@@ -94,7 +96,9 @@ export function solveOptimalRecipes(options: SolverOptions): {
       }
     }
 
-    const scaledRecipeVigor = Math.round(recipe.baseVigor * recipeBonusMultiplier);
+    const usesFeastNut = feastEventActive && (recipe.ingredients['Frutos Secos de Picoteo'] || 0) > 0;
+    const feastRecipeMult = usesFeastNut ? 1.5 : 1.0;
+    const scaledRecipeVigor = Math.round(recipe.baseVigor * recipeBonusMultiplier * feastRecipeMult);
 
     if (canCraft) {
       // 1. Calculate remaining inventory after consuming required ingredients
@@ -109,7 +113,9 @@ export function solveOptimalRecipes(options: SolverOptions): {
         .map(([name, count]) => ({
           name,
           count,
-          vigorPerUnit: INGREDIENTS[name]?.vigor || 90
+          vigorPerUnit: Math.round(
+            (INGREDIENTS[name]?.vigor || 90) * (feastEventActive && name === 'Frutos Secos de Picoteo' ? 1.5 : 1.0)
+          )
         }))
         .sort((a, b) => b.vigorPerUnit - a.vigorPerUnit);
 
