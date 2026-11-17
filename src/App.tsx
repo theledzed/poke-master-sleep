@@ -521,6 +521,7 @@ export const App: React.FC = () => {
               spriteStyle={spriteStyle}
               cardViewMode={cardViewMode}
               onCardViewModeChange={handleCardViewModeChange}
+              onChangeConfig={setConfig}
             />
           </div>
         )}

@@ -111,6 +111,8 @@ export interface PushNotificationConfig {
   sentAlertKeys?: Record<string, string>;
 }
 
+export type DayPlaystyleMode = 'standard' | 'busy' | 'event_recipes';
+
 export interface SnorlaxConfig {
   island: string;
   dishType: DishType;
@@ -126,6 +128,8 @@ export interface SnorlaxConfig {
   pushConfig?: PushNotificationConfig;
   halloweenEventActive?: boolean; // Evento de Halloween 2026: Doble Dulce (buff Fantasma, Baya Oram)
   feastEventActive?: boolean;     // Semana de la comilona copiosa vol. 1 (16–23 nov 2026): Frutos Secos de Picoteo, "¡Lo que sea!", +30 puchero
+  dayPlaystyle?: DayPlaystyleMode; // 'standard' (normal), 'busy' (poco tiempo/prioriza inv grande), 'event_recipes' (prioriza recetas evento)
+  pinnedPokemonIds?: string[];     // Hasta 2 IDs de Pokémon fijos que el optimizador debe mantener en el equipo
 }
 
 export interface MealPlan {
@@ -139,6 +143,21 @@ export interface MealPlan {
   totalMealVigor: number;
 }
 
+export interface PokemonProduction {
+  pokemon: Pokemon;
+  effectiveFrequency: number;
+  helpsPerDay: number;
+  dailyBerryVigor: number;
+  dailyIngredients: Record<string, number>;
+  dailySkillVigor: number;
+  skillTriggersPerDay: number;
+  effectiveSkillLevel: number;
+  normalizedSkillName: string;
+  isHealer: boolean;
+  timeToFillHours: number;
+  totalInventory: number;
+}
+
 export interface OptimizedTeamResult {
   team: Pokemon[];
   totalDailyVigor: number;
@@ -149,4 +168,5 @@ export interface OptimizedTeamResult {
   meals: MealPlan[];
   highlights: string[];
   dailyIngredientProduction: Record<string, number>;
+  productions?: PokemonProduction[];
 }

@@ -37,10 +37,12 @@ import {
   Info,
   Star,
   Download,
-  Check
+  Check,
+  Brain
 } from 'lucide-react';
 import { WeeklyRankProjectionView } from './WeeklyRankProjectionView';
 import { proyectarSemanaEquipo, getPokemonSleepDayIndex } from '../services/weeklyProjector';
+import { AiTeamCoachModal } from './AiTeamCoachModal';
 
 interface TeamSimulatorViewProps {
   pokemons: Pokemon[];
@@ -72,6 +74,7 @@ export const TeamSimulatorView: React.FC<TeamSimulatorViewProps> = ({
   onResetMidWeekProgress
 }) => {
   // Store team slot IDs (up to 5 each)
+  const [isCoachModalOpen, setIsCoachModalOpen] = useState(false);
   const [activeCustomTeamIndex, setActiveCustomTeamIndex] = useState<0 | 1>(0);
   const [team1Ids, setTeam1Ids] = useState<(string | null)[]>([null, null, null, null, null]);
   const [team2Ids, setTeam2Ids] = useState<(string | null)[]>([null, null, null, null, null]);
@@ -447,6 +450,19 @@ export const TeamSimulatorView: React.FC<TeamSimulatorViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto">
+            {/* AI Coach Button */}
+            {currentTeamPokemons.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setIsCoachModalOpen(true)}
+                className="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white font-bold text-xs shadow-md shadow-indigo-500/25 flex items-center gap-1.5 transition-all active:scale-95"
+                title="Consultar al Coach Táctico IA sobre esta combinación simulada"
+              >
+                <Brain className="w-3.5 h-3.5 text-indigo-200 animate-pulse" />
+                <span>Coach IA</span>
+              </button>
+            )}
+
             {/* Load in-game team button if saved in config */}
             {config.currentTeam?.pokemonIds && config.currentTeam.pokemonIds.length > 0 && (
               <button
@@ -1137,6 +1153,21 @@ export const TeamSimulatorView: React.FC<TeamSimulatorViewProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {/* AI Team Coach Modal */}
+      {currentTeamPokemons.length > 0 && (
+        <AiTeamCoachModal
+          isOpen={isCoachModalOpen}
+          onClose={() => setIsCoachModalOpen(false)}
+          currentTeam={currentTeamPokemons}
+          allPokemons={pokemons}
+          config={config}
+          onApplySwap={(removeId, addMon) => {
+            setCurrentTeamIds(prev => prev.map(id => (id === removeId ? addMon.id : id)));
+          }}
+          spriteStyle={spriteStyle}
+        />
       )}
     </div>
   );

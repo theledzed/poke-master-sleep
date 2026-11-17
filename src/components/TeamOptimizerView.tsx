@@ -4,9 +4,11 @@ import { getEffectivePotCapacity, evaluateTeam } from '../services/optimizer';
 import { PokemonCard } from './PokemonCard';
 import { getIngredientSpriteUrl, getDishImageUrl, getRankPokeballUrl, SpriteStyle } from '../services/pokeApiService';
 import { normalizeBerryName } from '../data/gameData';
-import { Zap, Trophy, Utensils, Sparkles, Flame, ShieldAlert, ArrowRight, CheckCircle2, Swords, Star, LayoutGrid, Smartphone, Check } from 'lucide-react';
+import { Zap, Trophy, Utensils, Sparkles, Flame, ShieldAlert, ArrowRight, CheckCircle2, Swords, Star, LayoutGrid, Smartphone, Check, Brain } from 'lucide-react';
 import { WeeklyRankProjectionView } from './WeeklyRankProjectionView';
 import { proyectarSemanaEquipo, getPokemonSleepDayIndex } from '../services/weeklyProjector';
+import { AiTeamCoachModal } from './AiTeamCoachModal';
+import { DayPlaystyleMode } from '../types/pokemon';
 
 interface TeamOptimizerViewProps {
   results: OptimizedTeamResult[];
@@ -20,6 +22,7 @@ interface TeamOptimizerViewProps {
   spriteStyle?: SpriteStyle;
   cardViewMode?: 'compact' | 'detailed';
   onCardViewModeChange?: (mode: 'compact' | 'detailed') => void;
+  onChangeConfig?: (newConfig: SnorlaxConfig) => void;
 }
 
 export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
@@ -33,8 +36,10 @@ export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
   onOpenSimulator,
   spriteStyle = 'sleep',
   cardViewMode,
-  onCardViewModeChange
+  onCardViewModeChange,
+  onChangeConfig
 }) => {
+  const [isCoachModalOpen, setIsCoachModalOpen] = useState(false);
   const [selectedRank, setSelectedRank] = useState<number>(() => {
     try {
       const saved = localStorage.getItem('psm_selected_team_rank');
@@ -362,6 +367,16 @@ export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsCoachModalOpen(true)}
+              className="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white font-bold text-xs shadow-md shadow-indigo-500/25 flex items-center gap-1.5 transition-all active:scale-95"
+              title="Abrir Coach Táctico IA para validar y sugerir mejoras"
+            >
+              <Brain className="w-3.5 h-3.5 text-indigo-200 animate-pulse" />
+              <span>Coach IA</span>
+            </button>
+
             {isCurrentSelectionInGame ? (
               <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-100 text-xs font-bold shadow-sm backdrop-blur-md">
                 <CheckCircle2 className="w-4 h-4 text-indigo-300" />
@@ -384,6 +399,53 @@ export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
             )}
           </div>
         </div>
+
+        {/* Tactical Playstyle Mode Bar & Pinned Mon Indicator */}
+        {onChangeConfig && (
+          <div className="mt-2.5 pt-2.5 border-t border-white/5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[11px] font-bold text-white/60">Modo del Día:</span>
+              {(
+                [
+                  { id: 'standard', label: '⚡ Normal', desc: 'Optimización balanceada estándar' },
+                  { id: 'busy', label: '💼 Día Ocupado', desc: 'Prioriza bolsas grandes e inventario para evitar saturación' },
+                  { id: 'event_recipes', label: '🥜 Recetas Evento', desc: 'Prioriza platos con Frutos Secos de Picoteo' }
+                ] as const
+              ).map(mode => {
+                const isSelected = (config.dayPlaystyle || 'standard') === mode.id;
+                return (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    onClick={() => onChangeConfig({ ...config, dayPlaystyle: mode.id as DayPlaystyleMode })}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all border ${
+                      isSelected
+                        ? 'bg-indigo-500/30 text-indigo-200 border-indigo-400/50 shadow-sm'
+                        : 'bg-white/5 text-white/60 hover:bg-white/10 border-white/10'
+                    }`}
+                    title={mode.desc}
+                  >
+                    {mode.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {config.pinnedPokemonIds && config.pinnedPokemonIds.length > 0 && (
+              <div className="flex items-center gap-1.5 text-[11px] text-amber-200 bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-400/30">
+                <span>📌 {config.pinnedPokemonIds.length} fijo(s)</span>
+                <button
+                  type="button"
+                  onClick={() => onChangeConfig({ ...config, pinnedPokemonIds: [] })}
+                  className="text-amber-300 hover:text-white ml-1 font-bold"
+                  title="Quitar Pokémon fijos"
+                >
+                  ×
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* The 5 Chosen Pokemon (DIRECTLY UNDER THE PROJECTION - NO SCROLL NEEDED!) */}
@@ -655,6 +717,24 @@ export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
           }
           onUpdateMidWeekProgress={onUpdateMidWeekProgress}
           onResetMidWeekProgress={onResetMidWeekProgress}
+        />
+      )}
+
+      {/* AI Team Coach Modal */}
+      {currentResult && (
+        <AiTeamCoachModal
+          isOpen={isCoachModalOpen}
+          onClose={() => setIsCoachModalOpen(false)}
+          currentTeam={currentResult.team}
+          allPokemons={allPokemons}
+          config={config}
+          onApplySwap={(removeId, addMon) => {
+            const nextTeamIds = currentResult.team.map(p => (p.id === removeId ? addMon.id : p.id));
+            if (onSetCurrentTeam) {
+              onSetCurrentTeam(nextTeamIds, 'Equipo Optimizado por Coach IA');
+            }
+          }}
+          spriteStyle={spriteStyle}
         />
       )}
     </div>

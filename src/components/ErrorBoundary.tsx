@@ -66,6 +66,11 @@ export class ErrorBoundary extends Component<Props, State> {
                 </summary>
                 <p className="mt-2 text-[10px] break-words whitespace-pre-wrap">
                   {this.state.error.message || String(this.state.error)}
+                  {this.state.errorInfo?.componentStack && (
+                    <span className="block mt-2 text-slate-400 font-mono text-[9px]">
+                      {this.state.errorInfo.componentStack}
+                    </span>
+                  )}
                 </p>
               </details>
             )}

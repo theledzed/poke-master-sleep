@@ -1,4 +1,5 @@
-import { Pokemon, Recipe, SnorlaxConfig, OptimizedTeamResult, MealPlan, DishType } from '../types/pokemon';
+import { Pokemon, Recipe, SnorlaxConfig, OptimizedTeamResult, MealPlan, DishType, PokemonProduction } from '../types/pokemon';
+export type { PokemonProduction };
 import { INGREDIENTS, RECIPES, DISH_LEVEL_BONUS, getBerryVigor, POT_SIZES, normalizeBerryName } from '../data/gameData';
 import { getPokemonCanonicalSkill, isSpecialPokemon, normalizeMainSkillName } from './pokeApiService';
 import { getSpeciesMasterData } from '../data/speciesMaster';
@@ -65,18 +66,6 @@ const SPECIES_BASE_ING_RATES: Record<string, number> = {
   kangaskhan: 0.215
 };
 
-interface PokemonProduction {
-  pokemon: Pokemon;
-  effectiveFrequency: number;
-  helpsPerDay: number;
-  dailyBerryVigor: number;
-  dailyIngredients: Record<string, number>;
-  dailySkillVigor: number;
-  skillTriggersPerDay: number;
-  effectiveSkillLevel: number;
-  normalizedSkillName: string;
-  isHealer: boolean;
-}
 
 // Helper unificado para detectar sanadores de equipo según WikiDex / Serebii
 export function isTeamHealer(pokemon: Pokemon): boolean {
@@ -731,7 +720,9 @@ export function calculatePokemonProduction(
     skillTriggersPerDay,
     effectiveSkillLevel,
     normalizedSkillName,
-    isHealer
+    isHealer,
+    timeToFillHours: Math.round(timeToFillHours * 10) / 10,
+    totalInventory
   };
 }
 
@@ -1062,6 +1053,28 @@ export function evaluateTeam(team: Pokemon[], config: SnorlaxConfig): OptimizedT
     optimizationScore += totalBerryVigorWithArea * 0.5;
   }
 
+  // Tactical playstyle adjustments
+  if (config.dayPlaystyle === 'busy') {
+    // Busy Day: Reward larger inventory/slower fill so ingredients and skills aren't lost to sneaky snacking
+    const ingOrSkillProds = productions.filter(
+      p => p.pokemon.specialty === 'Ingredientes' || p.pokemon.specialty === 'Habilidades'
+    );
+    if (ingOrSkillProds.length > 0) {
+      const avgFill = ingOrSkillProds.reduce((acc, p) => acc + p.timeToFillHours, 0) / ingOrSkillProds.length;
+      if (avgFill >= 3.0) {
+        optimizationScore += 8000;
+      } else if (avgFill < 2.0) {
+        optimizationScore -= 6000;
+      }
+    }
+  } else if (config.dayPlaystyle === 'event_recipes') {
+    // Event Recipes: Reward cooking dishes featuring event ingredients (Frutos Secos de Picoteo)
+    const feastRecipesCooked = realMeals.filter(
+      m => m.recipe.ingredients[FEAST_NUT] && m.recipe.ingredients[FEAST_NUT] > 0
+    );
+    optimizationScore += feastRecipesCooked.length * 22000;
+  }
+
   // Build highlights
   const highlights: string[] = [];
 
@@ -1132,7 +1145,8 @@ export function evaluateTeam(team: Pokemon[], config: SnorlaxConfig): OptimizedT
     skillVigorDaily: totalSkillVigorWithArea,
     meals,
     highlights,
-    dailyIngredientProduction
+    dailyIngredientProduction,
+    productions
   };
 }
 
@@ -1315,11 +1329,31 @@ export function optimizeTeam(
     addPokemon(item.pokemon);
   }
 
+  // Support pinned Pokémon (up to 2): Ensure they are included in selectedCandidates and seed initial beams
+  const pinnedMons = (config.pinnedPokemonIds || [])
+    .map(id => allPokemons.find(p => p.id === id))
+    .filter((p): p is Pokemon => Boolean(p))
+    .slice(0, 2);
+
+  pinnedMons.forEach(addPokemon);
+
   // Beam Search with Canonical Deduplication
   const BEAM_WIDTH = 25;
-  let beams: Pokemon[][] = selectedCandidates.slice(0, BEAM_WIDTH).map(p => [p]);
+  let beams: Pokemon[][];
+  let startTeamSize = 2;
 
-  for (let teamSize = 2; teamSize <= 5; teamSize++) {
+  if (pinnedMons.length === 2) {
+    beams = [[pinnedMons[0], pinnedMons[1]]];
+    startTeamSize = 3;
+  } else if (pinnedMons.length === 1) {
+    beams = [[pinnedMons[0]]];
+    startTeamSize = 2;
+  } else {
+    beams = selectedCandidates.slice(0, BEAM_WIDTH).map(p => [p]);
+    startTeamSize = 2;
+  }
+
+  for (let teamSize = startTeamSize; teamSize <= 5; teamSize++) {
     const nextBeams: { team: Pokemon[]; score: number }[] = [];
     const seenCanonKeys = new Set<string>();
 
