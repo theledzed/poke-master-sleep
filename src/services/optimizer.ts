@@ -122,6 +122,24 @@ export function isFeastEventActive(config?: SnorlaxConfig): boolean {
   return true;
 }
 
+// ============================================================================
+// SEMANA DE FRAGMENTOS DE SUEÑOS VOL. 3 (23 nov 04:00 – 30 nov 03:59, 2026) — Todas las zonas
+// ============================================================================
+export const DREAM_SHARD_EVENT_START = new Date('2026-11-23T04:00:00');
+export const DREAM_SHARD_EVENT_END = new Date('2026-11-30T03:59:59');
+export const DREAM_SHARD_SKILL_RATE_MULTIPLIER = 1.25; // Prob. activación habilidad principal x1,25 para todos
+export const DREAM_SHARD_MULTIPLIER = 1.5;             // Fragmentos de sueño x1,5 (estudio y habilidades)
+
+export function isDreamShardEventLive(now: Date = new Date()): boolean {
+  return now >= DREAM_SHARD_EVENT_START && now <= DREAM_SHARD_EVENT_END;
+}
+
+export function isDreamShardEventActive(config?: SnorlaxConfig): boolean {
+  if (!isDreamShardEventLive()) return false;
+  if (config && typeof config.dreamShardEventActive === 'boolean') return config.dreamShardEventActive;
+  return true;
+}
+
 export function recipeUsesFeastNut(recipe: Recipe): boolean {
   return (recipe.ingredients[FEAST_NUT] || 0) > 0;
 }
@@ -489,7 +507,9 @@ export function calculateTeamEnergyFactor(team: Pokemon[], config?: SnorlaxConfi
       if (sub.name === 'Activación S') triggerSubskillBonus += 0.18;
       if (sub.name === 'Activación M') triggerSubskillBonus += 0.36;
     }
-    const triggerMod = (1 + triggerSubskillBonus) * (healer.natureObj?.skillMod || 1.0) * (isGhostHealer ? 1.25 : 1.0);
+    const isDreamShard = isDreamShardEventActive(config);
+    const eventSkillRateMod = Math.max(isGhostHealer ? 1.25 : 1.0, isDreamShard ? DREAM_SHARD_SKILL_RATE_MULTIPLIER : 1.0);
+    const triggerMod = (1 + triggerSubskillBonus) * (healer.natureObj?.skillMod || 1.0) * eventSkillRateMod;
 
     const effectiveTriggerRate = baseTriggerRate * triggerMod;
 
@@ -695,8 +715,9 @@ export function calculatePokemonProduction(
     if (sub.name === 'Activación S') triggerSubskillBonus += 0.18;
     if (sub.name === 'Activación M') triggerSubskillBonus += 0.36;
   }
-  const ghostSkillMod = (isEvent && isGhost) ? 1.25 : 1.0;
-  const triggerMod = (1 + triggerSubskillBonus) * (pokemon.natureObj?.skillMod || 1.0) * ghostSkillMod;
+  const isDreamShard = isDreamShardEventActive(config);
+  const eventSkillMod = Math.max((isEvent && isGhost) ? 1.25 : 1.0, isDreamShard ? DREAM_SHARD_SKILL_RATE_MULTIPLIER : 1.0);
+  const triggerMod = (1 + triggerSubskillBonus) * (pokemon.natureObj?.skillMod || 1.0) * eventSkillMod;
 
   const skillTriggersPerDay = helpsPerDay * baseTriggerRate * triggerMod;
   const isHealer = isTeamHealer(pokemon);
@@ -1104,6 +1125,11 @@ export function evaluateTeam(team: Pokemon[], config: SnorlaxConfig): OptimizedT
     const nutQty = dailyIngredientProduction[FEAST_NUT] || 0;
     highlights.push(
       `🥜 Comilona copiosa activa: Puchero +30 ing., categoría "¡Lo que sea!", ${ingMonCount} esp. Ingredientes (+1 ing, +1 Frutos Secos/ayuda, +10 inv.${nutQty > 0 ? ` → ~${nutQty} Frutos Secos/día` : ''}) y ×1,5 vigor con Frutos Secos.`
+    );
+  }
+  if (isDreamShardEventActive(config)) {
+    highlights.push(
+      `💎 Semana de fragmentos de sueños vol. 3: Prob. de habilidad principal ×1,25 en todo el equipo y Fragmentos de Sueños ×1,5.`
     );
   }
   if (hasEffectiveHealer) {

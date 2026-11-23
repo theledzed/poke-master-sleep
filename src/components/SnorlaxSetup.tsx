@@ -3,9 +3,10 @@ import { createPortal } from 'react-dom';
 import { SnorlaxConfig, DishType } from '../types/pokemon';
 import { ISLANDS, BERRIES, POT_SIZES, CANONICAL_BERRIES } from '../data/gameData';
 import { getBerrySpriteUrl, getRankPokeballUrl } from '../services/pokeApiService';
-import { isHalloweenEventActive, isFeastEventActive, isFeastEventLive, getEffectivePotCapacity } from '../services/optimizer';
+import { isHalloweenEventActive, isFeastEventActive, isFeastEventLive, isDreamShardEventActive, isDreamShardEventLive, getEffectivePotCapacity } from '../services/optimizer';
 import { HalloweenEventModal } from './HalloweenEventModal';
 import { FeastEventModal } from './FeastEventModal';
+import { DreamShardEventModal } from './DreamShardEventModal';
 import {
   Sparkles,
   MapPin,
@@ -41,10 +42,13 @@ export const SnorlaxSetup: React.FC<SnorlaxSetupProps> = ({
   const [activeBerrySlot, setActiveBerrySlot] = useState<number>(0);
   const [isHalloweenModalOpen, setIsHalloweenModalOpen] = useState(false);
   const [isFeastModalOpen, setIsFeastModalOpen] = useState(false);
+  const [isDreamShardModalOpen, setIsDreamShardModalOpen] = useState(false);
 
   const isEventActive = isHalloweenEventActive(config);
   const isFeastLive = isFeastEventLive();
   const isFeastActive = isFeastEventActive(config);
+  const isDreamShardLive = isDreamShardEventLive();
+  const isDreamShardActive = isDreamShardEventActive(config);
   const isGreengrass = !config.island || config.island === 'greengrass';
   const hasOramFavorite = config.favoriteBerries.some(b => b.trim() === 'Baya Oram');
 
@@ -245,6 +249,72 @@ export const SnorlaxSetup: React.FC<SnorlaxSetupProps> = ({
           </div>
         </div>
       </div>
+
+      {/* SEMANA DE FRAGMENTOS DE SUEÑOS VOL. 3 BANNER */}
+      {isDreamShardLive && (
+        <div className="mt-3 p-3 sm:p-3.5 rounded-[22px] bg-gradient-to-r from-cyan-950/75 via-indigo-950/75 to-slate-950/80 border border-cyan-400/30 backdrop-blur-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[0_4px_20px_rgba(34,211,238,0.12)] relative overflow-hidden animate-fade-in">
+          <div className="absolute -right-8 -top-8 w-28 h-28 bg-cyan-500/15 rounded-full blur-2xl pointer-events-none" />
+
+          <div className="flex items-center gap-3 min-w-0 relative z-10">
+            <div className="w-9 h-9 rounded-xl bg-cyan-500/20 border border-cyan-400/30 flex items-center justify-center text-lg shadow-inner flex-shrink-0">
+              <span>💎</span>
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-display font-bold text-white text-xs sm:text-sm tracking-tight">
+                  Semana de fragmentos de sueños vol. 3
+                </span>
+                <span className={`text-[10px] font-bold px-2 py-0.2 rounded-full border ${
+                  isDreamShardActive
+                    ? 'bg-cyan-500/25 text-cyan-200 border-cyan-400/30'
+                    : 'bg-white/10 text-white/60 border-white/15'
+                }`}>
+                  {isDreamShardActive ? 'Bonus Activo' : 'Bonus Pausado'}
+                </span>
+                <span className="text-[10px] font-bold px-2 py-0.2 rounded-full bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">
+                  ⚡ Habilidad ×1,25
+                </span>
+              </div>
+              <div className="flex items-center gap-2 text-[11px] text-cyan-200/80 mt-0.5 flex-wrap font-medium">
+                <span>💎 Fragmentos de sueño ×1,5</span>
+                <span>•</span>
+                <span>🍬 Miniendulzador disponible</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 self-end sm:self-auto flex-shrink-0 relative z-10">
+            <button
+              type="button"
+              onClick={() => onChangeConfig({ ...config, dreamShardEventActive: !isDreamShardActive })}
+              className={`px-3 py-1.5 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5 border ${
+                isDreamShardActive
+                  ? 'bg-cyan-500/25 hover:bg-cyan-500/35 text-cyan-100 border-cyan-400/40'
+                  : 'bg-white/10 hover:bg-white/15 text-white/70 border-white/15'
+              }`}
+              title="Activar o pausar los bonus del evento en el optimizador"
+            >
+              <span>{isDreamShardActive ? '✓ Activo' : 'Activar'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsDreamShardModalOpen(true)}
+              className="btn-dreamy-ghost px-3.5 py-1.5 text-xs rounded-full font-bold text-cyan-200 border-cyan-400/40 hover:bg-cyan-500/20 flex items-center gap-1.5"
+            >
+              <span>Ver Guía & Bonus</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* DREAM SHARD EVENT DETAILS MODAL */}
+      <DreamShardEventModal
+        isOpen={isDreamShardModalOpen}
+        onClose={() => setIsDreamShardModalOpen(false)}
+        config={config}
+        onChangeConfig={onChangeConfig}
+      />
 
       {/* SEMANA DE LA COMILONA COPIOSA VOL. 1 BANNER */}
       {isFeastLive && (
