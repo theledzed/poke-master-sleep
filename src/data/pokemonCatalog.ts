@@ -1311,6 +1311,22 @@ export const POKEMON_SPECIES_CATALOG: SpeciesCatalogEntry[] = [
     frequencyStr: '41 min 40s'
   },
   {
+    name: 'Growlithe (Hisui)',
+    specialty: 'Habilidades',
+    berry: 'Baya Zidra',
+    mainSkill: 'Ayuda hábil S',
+    ingredients: ['Hierba Picante', 'Seta Sabrosa', 'Jengibre'],
+    frequencyStr: '1h 13min 20s'
+  },
+  {
+    name: 'Arcanine (Hisui)',
+    specialty: 'Habilidades',
+    berry: 'Baya Zidra',
+    mainSkill: 'Ayuda hábil S',
+    ingredients: ['Hierba Picante', 'Seta Sabrosa', 'Jengibre'],
+    frequencyStr: '43 min 20s'
+  },
+  {
     name: 'Slowpoke',
     specialty: 'Habilidades',
     berry: 'Baya Aranja',

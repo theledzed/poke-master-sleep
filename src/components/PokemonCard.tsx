@@ -12,7 +12,7 @@ import {
   isSpecialPokemon,
   SpriteStyle
 } from '../services/pokeApiService';
-import { getPokemonSkillLevel, isGhostPokemon, isHalloweenEventActive, isFeastEventActive } from '../services/optimizer';
+import { getPokemonSkillLevel, isGhostPokemon, isHalloweenEventActive, isFeastEventActive, isSkillWeekEventActive, isSkillWeekBoostedPokemon } from '../services/optimizer';
 import { evaluateSinglePokemonGenetics } from '../services/pokedexEvaluator';
 import { canPokemonEvolve, formatFrequencySeconds } from '../services/evolutionService';
 import { getSpeciesMasterData } from '../data/speciesMaster';
@@ -88,6 +88,7 @@ export const PokemonCard: React.FC<PokemonCardProps> = ({
   const isGhost = isGhostPokemon(pokemon);
   const isHalloween = isHalloweenEventActive();
   const isFeastBoosted = pokemon.specialty === 'Ingredientes' && isFeastEventActive();
+  const isSkillWeekBoosted = isSkillWeekBoostedPokemon(pokemon) && isSkillWeekEventActive();
 
   // Intrinsic genetic evaluation for quick grade display
   const genetic = useMemo(() => evaluateSinglePokemonGenetics(pokemon), [pokemon]);
@@ -183,6 +184,11 @@ export const PokemonCard: React.FC<PokemonCardProps> = ({
                 {isFeastBoosted && (
                   <span className="text-[9px] font-black leading-none bg-amber-500/20 border border-amber-400/30 px-1 py-0.5 rounded-full select-none" title="¡Buff Comilona Copiosa activo (+1 ing, +1 Frutos Secos/ayuda, +10 inv)!">
                     🥜
+                  </span>
+                )}
+                {isSkillWeekBoosted && (
+                  <span className="text-[9px] font-black leading-none bg-violet-500/25 border border-violet-400/40 px-1 py-0.5 rounded-full select-none" title="¡Buff Semana de las habilidades vol. 4 activo (prob. habilidad ×1,5 y +3 niveles)!">
+                    ⚡
                   </span>
                 )}
               </div>
@@ -674,6 +680,11 @@ export const PokemonCard: React.FC<PokemonCardProps> = ({
             {isFeastBoosted && (
               <span className="text-[9px] font-black text-amber-200 bg-amber-500/25 border border-amber-400/40 px-2 py-0.5 rounded-full flex items-center gap-1 shadow-sm" title="¡Potenciado por Semana de la comilona copiosa (+1 ing, +1 Frutos Secos/ayuda, +10 inv)!">
                 <span>🥜</span> Comilona
+              </span>
+            )}
+            {isSkillWeekBoosted && (
+              <span className="text-[9px] font-black text-violet-200 bg-violet-500/25 border border-violet-400/45 px-2 py-0.5 rounded-full flex items-center gap-1 shadow-sm" title="¡Potenciado por Semana de las habilidades vol. 4 (prob. habilidad ×1,5 y +3 niveles)!">
+                <span>⚡</span> Habilidades +3
               </span>
             )}
           </div>

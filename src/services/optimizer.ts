@@ -140,6 +140,52 @@ export function isDreamShardEventActive(config?: SnorlaxConfig): boolean {
   return true;
 }
 
+// ============================================================================
+// SEMANA DE LAS HABILIDADES VOL. 4 (7 dic 04:00 – 14 dic 03:59, 2026) — Todas las zonas
+// ============================================================================
+export const SKILL_WEEK_EVENT_START = new Date('2026-12-07T04:00:00');
+export const SKILL_WEEK_EVENT_END = new Date('2026-12-14T03:59:59');
+export const SKILL_WEEK_TRIGGER_MULTIPLIER = 1.5; // Prob. activación habilidad principal x1,5 para esp. Habilidades
+export const SKILL_WEEK_LEVEL_BONUS = 3;          // +3 niveles de habilidad principal al activarse (hasta nivel máx.)
+
+export function isSkillWeekEventLive(now: Date = new Date()): boolean {
+  return now >= SKILL_WEEK_EVENT_START && now <= SKILL_WEEK_EVENT_END;
+}
+
+export function isSkillWeekEventActive(config?: SnorlaxConfig): boolean {
+  if (!isSkillWeekEventLive()) return false;
+  if (config && typeof config.skillWeekEventActive === 'boolean') return config.skillWeekEventActive;
+  return true;
+}
+
+// Official Pokémon Sleep rule: Specialty "Todo" (Mew, Darkrai) also receives Skills specialty event bonuses
+export function isSkillWeekBoostedPokemon(pokemon: Pokemon): boolean {
+  return pokemon.specialty === 'Habilidades' || pokemon.specialty === 'Todo';
+}
+
+// Official overlapping-event rule: apply the largest active bonus of each type
+export function getEventSkillBonuses(pokemon: Pokemon, config?: SnorlaxConfig): {
+  rateMultiplier: number;
+  extraLevels: number;
+} {
+  let rateMultiplier = 1.0;
+  let extraLevels = 0;
+
+  if (isHalloweenEventActive(config) && isGhostPokemon(pokemon)) {
+    rateMultiplier = Math.max(rateMultiplier, 1.25);
+    extraLevels = Math.max(extraLevels, 3);
+  }
+  if (isDreamShardEventActive(config)) {
+    rateMultiplier = Math.max(rateMultiplier, DREAM_SHARD_SKILL_RATE_MULTIPLIER);
+  }
+  if (isSkillWeekEventActive(config) && isSkillWeekBoostedPokemon(pokemon)) {
+    rateMultiplier = Math.max(rateMultiplier, SKILL_WEEK_TRIGGER_MULTIPLIER);
+    extraLevels = Math.max(extraLevels, SKILL_WEEK_LEVEL_BONUS);
+  }
+
+  return { rateMultiplier, extraLevels };
+}
+
 export function recipeUsesFeastNut(recipe: Recipe): boolean {
   return (recipe.ingredients[FEAST_NUT] || 0) > 0;
 }
@@ -433,6 +479,17 @@ export function getSkillVigorPerTrigger(
     return (helps[skillLevel] || 7) * 165;
   }
 
+  if (mainSkill.includes('Ayuda hábil S') || mainSkill.includes('Skillful Help')) {
+    // Oficial datamine (Growlithe/Arcanine de Hisui):
+    // Nv.1-7: [3, 3, 4, 4, 5, 6, 7] ayudas instantáneas + [1, 2, 2, 3, 4, 5, 6] intentos de activar bonus de habilidad
+    const helps = [0, 3, 3, 4, 4, 5, 6, 7];
+    const bonusRolls = [0, 1, 2, 2, 3, 4, 5, 6];
+    const helpsValue = (helps[skillLevel] || 4) * 165;
+    // Expected extra skill proc value on an average teammate (~4% trigger rate per roll, ~1500 avg skill vigor)
+    const expectedProcChance = 1 - Math.pow(1 - 0.04, bonusRolls[skillLevel] || 2);
+    return Math.round(helpsValue + expectedProcChance * 1500);
+  }
+
   if (mainSkill.includes('Bayamanía') || mainSkill.includes('Cometa Draco') || mainSkill.includes('Disfraz')) {
     const table = [0, 850, 1250, 1800, 2500, 3400, 4550, 6000];
     return table[skillLevel] || 1800;
@@ -486,11 +543,10 @@ export function calculateTeamEnergyFactor(team: Pokemon[], config?: SnorlaxConfi
     return { teamEnergyFactor: BASE_ENERGY_FACTOR, totalDailyHealedEnergy: 0, hasEffectiveHealer: false };
   }
 
-  const isEvent = isHalloweenEventActive(config);
   let totalDailyHealedEnergy = 0;
 
   for (const healer of healers) {
-    const isGhostHealer = isEvent && isGhostPokemon(healer);
+    const { rateMultiplier: eventSkillRateMod, extraLevels: healerExtraLevels } = getEventSkillBonuses(healer, config);
     const name = healer.name.toLowerCase();
     const master = getSpeciesMasterData(healer.name);
     let baseTriggerRate = master ? (master.skillRate / 100) : 0.035;
@@ -507,8 +563,6 @@ export function calculateTeamEnergyFactor(team: Pokemon[], config?: SnorlaxConfi
       if (sub.name === 'Activación S') triggerSubskillBonus += 0.18;
       if (sub.name === 'Activación M') triggerSubskillBonus += 0.36;
     }
-    const isDreamShard = isDreamShardEventActive(config);
-    const eventSkillRateMod = Math.max(isGhostHealer ? 1.25 : 1.0, isDreamShard ? DREAM_SHARD_SKILL_RATE_MULTIPLIER : 1.0);
     const triggerMod = (1 + triggerSubskillBonus) * (healer.natureObj?.skillMod || 1.0) * eventSkillRateMod;
 
     const effectiveTriggerRate = baseTriggerRate * triggerMod;
@@ -521,7 +575,7 @@ export function calculateTeamEnergyFactor(team: Pokemon[], config?: SnorlaxConfi
 
     const dailyTriggers = approxHelpsPerDay * effectiveTriggerRate;
 
-    const skillLevel = Math.min(7, getPokemonSkillLevel(healer) + (isGhostHealer ? 3 : 0));
+    const skillLevel = Math.min(7, getPokemonSkillLevel(healer) + healerExtraLevels);
     const healTable = [0, 5, 7, 9, 11, 15, 18, 22];
     const energyPerHeal = healTable[skillLevel] || 5;
 
@@ -700,7 +754,7 @@ export function calculatePokemonProduction(
     dailyIngredients[FEAST_NUT] = (dailyIngredients[FEAST_NUT] || 0) + Math.round(totalIngHelps * feastNutPerHelp);
   }
 
-  // 9. Skill production (x1.25 trigger rate & +3 skill levels for Ghost type during Halloween 2026)
+  // 9. Skill production (includes Halloween Ghost, Dream Shard x1.25, and Skill Week Vol. 4 x1.5 / +3 lvls)
   let baseTriggerRate = master && master.skillRate > 0 ? (master.skillRate / 100) : 0.024;
   if (!master || master.skillRate <= 0) {
     if (pokemon.specialty === 'Habilidades') {
@@ -715,13 +769,11 @@ export function calculatePokemonProduction(
     if (sub.name === 'Activación S') triggerSubskillBonus += 0.18;
     if (sub.name === 'Activación M') triggerSubskillBonus += 0.36;
   }
-  const isDreamShard = isDreamShardEventActive(config);
-  const eventSkillMod = Math.max((isEvent && isGhost) ? 1.25 : 1.0, isDreamShard ? DREAM_SHARD_SKILL_RATE_MULTIPLIER : 1.0);
+  const { rateMultiplier: eventSkillMod, extraLevels: extraSkillLevels } = getEventSkillBonuses(pokemon, config);
   const triggerMod = (1 + triggerSubskillBonus) * (pokemon.natureObj?.skillMod || 1.0) * eventSkillMod;
 
   const skillTriggersPerDay = helpsPerDay * baseTriggerRate * triggerMod;
   const isHealer = isTeamHealer(pokemon);
-  const extraSkillLevels = (isEvent && isGhost) ? 3 : 0;
   const effectiveSkillLevel = Math.min(7, getPokemonSkillLevel(pokemon) + extraSkillLevels);
   const normalizedSkillName = resolvePokemonMainSkill(pokemon);
 
@@ -1013,6 +1065,29 @@ export function evaluateTeam(team: Pokemon[], config: SnorlaxConfig): OptimizedT
       continue;
     }
 
+    // 2b. Ayuda hábil S (Skillful Help S — Growlithe/Arcanine de Hisui) ->
+    // grants [3, 3, 4, 4, 5, 6, 7] instant helps + [1, 2, 2, 3, 4, 5, 6] skill-bonus rolls to 1 random member
+    if (sk.includes('Ayuda hábil S') || sk.includes('Skillful Help')) {
+      const helpsTable = [0, 3, 3, 4, 4, 5, 6, 7];
+      const rollsTable = [0, 1, 2, 2, 3, 4, 5, 6];
+      const totalInstantHelps = triggers * (helpsTable[lvl] || 4);
+      extraHelpsPerMember += totalInstantHelps / Math.max(1, team.length);
+
+      // Estimate extra skill proc value granted across actual teammates on THIS team
+      const bonusRolls = rollsTable[lvl] || 2;
+      let expectedBonusSkillVigor = 0;
+      for (const teammate of productions) {
+        const mateTriggerPerHelp = teammate.skillTriggersPerDay / Math.max(10, teammate.helpsPerDay);
+        const procProb = 1 - Math.pow(Math.max(0, 1 - mateTriggerPerHelp), bonusRolls);
+        const mateProcVigor = teammate.isHealer
+          ? 700
+          : (teammate.dailySkillVigor / Math.max(0.25, teammate.skillTriggersPerDay));
+        expectedBonusSkillVigor += procProb * mateProcVigor;
+      }
+      skillVigorDaily += Math.round((triggers * expectedBonusSkillVigor) / Math.max(1, productions.length));
+      continue;
+    }
+
     // 3. Mejora de ayuda (Helper Boost — Raikou, Entei, Suicune) -> grants exact type-synergy helps to ALL members
     if (sk.includes('Mejora de ayuda') || (sk.includes('Impulso de ayuda') && isBeast)) {
       const helpsPerMember = getHelperBoostHelpsPerMember(prod.pokemon, lvl, team, config);
@@ -1021,12 +1096,12 @@ export function evaluateTeam(team: Pokemon[], config: SnorlaxConfig): OptimizedT
     }
 
     // 4. All other skills (Carga vigor M/S, Reserva, Imán ingredientes, Más, Bayamanía, Onda Mental, etc.)
-    const extraLevels = (isEvent && isGhostPokemon(prod.pokemon)) ? 3 : 0;
+    const { extraLevels } = getEventSkillBonuses(prod.pokemon, config);
     const vigorPerTrigger = getSkillVigorPerTrigger(prod.pokemon, extraLevels, { team, config });
     skillVigorDaily += Math.round(triggers * vigorPerTrigger);
   }
 
-  // Apply real extra helps from Superútil S / Mejora de ayuda across the actual team members!
+  // Apply real extra helps from Superútil S / Ayuda hábil S / Mejora de ayuda across the actual team members!
   if (extraHelpsPerMember > 0) {
     for (const prod of productions) {
       const helpRatio = extraHelpsPerMember / Math.max(10, prod.helpsPerDay);
@@ -1132,6 +1207,14 @@ export function evaluateTeam(team: Pokemon[], config: SnorlaxConfig): OptimizedT
       `💎 Semana de fragmentos de sueños vol. 3: Prob. de habilidad principal ×1,25 en todo el equipo y Fragmentos de Sueños ×1,5.`
     );
   }
+  if (isSkillWeekEventActive(config)) {
+    const skillMonCount = team.filter(p => isSkillWeekBoostedPokemon(p)).length;
+    highlights.push(
+      skillMonCount > 0
+        ? `⚡ Semana de las habilidades vol. 4: ${skillMonCount} esp. Habilidades potenciados (prob. de activación ×1,5 y +3 niveles de habilidad principal).`
+        : `⚡ Semana de las habilidades vol. 4 activa: Esp. Habilidades obtienen ×1,5 activación y +3 niveles de habilidad principal.`
+    );
+  }
   if (hasEffectiveHealer) {
     highlights.push(`Sanador activo (+${Math.round(totalDailyHealedEnergy)} energía/día, factor ${teamEnergyFactor.toFixed(2)}x).`);
   } else if (totalDailyHealedEnergy > 0) {
@@ -1232,9 +1315,7 @@ function getPokemonScore(pokemon: Pokemon, config: SnorlaxConfig, reachablePotCa
 
   // 3. Healer / Skill bonus weighted by ACTUAL species trigger rate, speed, nature & subskills
   const isHealer = isTeamHealer(pokemon);
-  const isEvent = isHalloweenEventActive(config);
-  const isGhost = isGhostPokemon(pokemon);
-  const extraSkillLevels = (isEvent && isGhost) ? 3 : 0;
+  const { rateMultiplier: eventSkillRateMod, extraLevels: extraSkillLevels } = getEventSkillBonuses(pokemon, config);
   const skillLvl = Math.min(7, getPokemonSkillLevel(pokemon) + extraSkillLevels);
 
   let baseSkillRate = master && master.skillRate > 0 ? (master.skillRate / 100) : 0.024;
@@ -1248,7 +1329,7 @@ function getPokemonScore(pokemon: Pokemon, config: SnorlaxConfig, reachablePotCa
     if (sub.name === 'Activación S') trigSub += 0.18;
     if (sub.name === 'Activación M') trigSub += 0.36;
   }
-  const expectedDailyTriggers = dailyHelps * baseSkillRate * (1 + trigSub) * (pokemon.natureObj?.skillMod || 1.0) * ((isEvent && isGhost) ? 1.25 : 1.0);
+  const expectedDailyTriggers = dailyHelps * baseSkillRate * (1 + trigSub) * (pokemon.natureObj?.skillMod || 1.0) * eventSkillRateMod;
 
   if (isHealer) {
     score += skillLvl * 2600 + expectedDailyTriggers * 900;
@@ -1279,11 +1360,10 @@ export function optimizeTeam(
 
   // Detect if user owns a Pot Expander (Mismagius, Magnezone, Flareon, Glaceon, Minun, etc.)
   // so candidate selection also recruits farmers for larger pot-expanded recipes!
-  const isEvent = isHalloweenEventActive(config);
   let maxBoxPotBoostPerMeal = 0;
   for (const p of allPokemons) {
     const sk = resolvePokemonMainSkill(p);
-    const extraLvls = (isEvent && isGhostPokemon(p)) ? 3 : 0;
+    const { extraLevels: extraLvls } = getEventSkillBonuses(p, config);
     const lvl = Math.min(7, getPokemonSkillLevel(p) + extraLvls);
     const { potBoost } = getSkillCookingEffectPerTrigger(sk, lvl);
     if (potBoost > 0) {
@@ -1321,8 +1401,8 @@ export function optimizeTeam(
   const healers = allPokemons.filter(p => isTeamHealer(p)).sort((a, b) => b.level - a.level);
   healers.slice(0, 4).forEach(addPokemon);
 
-  // Bucket 3: Top 8 Skills / Cooking Support (Mismagius, Magnezone, Dedenne, Ampharos, Mew, etc.)
-  skillMons.slice(0, 8).forEach(x => addPokemon(x.pokemon));
+  // Bucket 3: Top Skills / Cooking Support (expanded to 12 during Skill Week Vol. 4)
+  skillMons.slice(0, isSkillWeekEventActive(config) ? 12 : 8).forEach(x => addPokemon(x.pokemon));
 
   // Bucket 4: CRITICAL INGREDIENT QUOTAS (including recipes unlocked by Pot Expanders & "¡Lo que sea!"):
   const requiredIngredients = new Set<string>();

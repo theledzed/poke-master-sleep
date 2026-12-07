@@ -151,6 +151,15 @@ export function getPokemonDexId(name: string): number | null {
 
 export type SpriteStyle = 'showdown' | 'sleep' | 'sleep_full' | 'artwork' | 'home' | 'pixel';
 
+// PokeAPI form sprite IDs for regional variants that share a National Dex number
+const REGIONAL_POKEAPI_SPRITE_ID: Record<string, number> = {
+  'growlithe-hisui': 10229,
+  'arcanine-hisui': 10230,
+  'vulpix-alola': 10103,
+  'ninetales-alola': 10104,
+  'wooper-paldea': 10253
+};
+
 // Official Pokemon Artwork & Sprites (Supports Shiny and Sleep Avatar & Full Body!)
 export function getPokemonArtworkUrl(
   nameOrId: string | number,
@@ -159,14 +168,18 @@ export function getPokemonArtworkUrl(
 ): string {
   let dexId: number | null = null;
   let pokemonName = '';
+  let spriteId: number | null = null;
 
   if (typeof nameOrId === 'number') {
     dexId = nameOrId;
+    spriteId = nameOrId;
     const found = SPECIES_MASTER_DATA.find(s => s.dexNumber === nameOrId);
     if (found) pokemonName = found.name;
   } else {
-    pokemonName = nameOrId;
+    const master = getSpeciesMasterData(nameOrId);
+    pokemonName = master ? master.name : nameOrId;
     dexId = getPokemonDexId(nameOrId);
+    spriteId = (master && REGIONAL_POKEAPI_SPRITE_ID[master.id]) || dexId;
   }
 
   const cleanName = pokemonName.toLowerCase().trim().replace(/[^a-z0-9]/g, '');
@@ -187,28 +200,28 @@ export function getPokemonArtworkUrl(
 
   // If dexId is missing, NEVER default to Pikachu (#25)!
   // Gracefully fallback to local Sleep avatar if available or empty string so onError triggers
-  if (!dexId) {
-    const cleanName = typeof nameOrId === 'string'
+  if (!spriteId) {
+    const fallbackClean = typeof nameOrId === 'string'
       ? nameOrId.toLowerCase().replace(/[^a-z0-9]/g, '')
       : '';
-    if (cleanName) {
+    if (fallbackClean) {
       return isShiny
-        ? `/images/avatar/portrait/${cleanName}_shiny.png`
-        : `/images/avatar/portrait/${cleanName}.png`;
+        ? `/images/avatar/portrait/${fallbackClean}_shiny.png`
+        : `/images/avatar/portrait/${fallbackClean}.png`;
     }
     return '';
   }
 
   switch (style) {
     case 'showdown':
-      return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/${isShiny ? 'shiny/' : ''}${dexId}.gif`;
+      return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/${isShiny ? 'shiny/' : ''}${spriteId}.gif`;
     case 'artwork':
-      return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${isShiny ? 'shiny/' : ''}${dexId}.png`;
+      return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${isShiny ? 'shiny/' : ''}${spriteId}.png`;
     case 'home':
-      return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/${isShiny ? 'shiny/' : ''}${dexId}.png`;
+      return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/${isShiny ? 'shiny/' : ''}${spriteId}.png`;
     case 'pixel':
     default:
-      return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${isShiny ? 'shiny/' : ''}${dexId}.png`;
+      return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${isShiny ? 'shiny/' : ''}${spriteId}.png`;
   }
 }
 
@@ -779,6 +792,14 @@ export const MAIN_SKILLS_META: Record<string, MainSkillMeta> = {
     iconSymbol: '🔵',
     iconUrl: '/images/mainskill/shards.png',
     category: 'special'
+  },
+  'Ayuda hábil S': {
+    name: 'Ayuda hábil S',
+    badgeBg: 'bg-amber-500/20 border-indigo-400/40',
+    badgeText: 'text-amber-200',
+    iconSymbol: '⚡',
+    iconUrl: '/images/mainskill/helps.png',
+    category: 'special'
   }
 };
 
@@ -799,6 +820,7 @@ export const SPECIES_MAIN_SKILL_MAP: Record<string, string> = {
   psyduck: 'Carga vigor S', golduck: 'Carga vigor S',
   mankey: 'Carga vigor S', primeape: 'Carga vigor S',
   growlithe: 'Superútil S', arcanine: 'Superútil S',
+  growlithehisui: 'Ayuda hábil S', arcaninehisui: 'Ayuda hábil S',
   bellsprout: 'Carga energía S', weepinbell: 'Carga energía S', victreebel: 'Carga energía S',
   geodude: 'Carga vigor S', graveler: 'Carga vigor S', golem: 'Carga vigor S',
   slowpoke: 'Ánimo enérgico S', slowbro: 'Ánimo enérgico S', slowking: 'Ánimo enérgico S',
@@ -917,6 +939,10 @@ const ENGLISH_AND_FUZZY_SKILL_MAP: Record<string, string> = {
   'energy for everyone s (berry juice)': 'Zumo de Baya (Energía para todos S)',
   'energy for everyone s (lunar blessing)': 'Plegaria Lunar (Energía para todos S)',
   'extra helpful s': 'Superútil S',
+  'skillful help s': 'Ayuda hábil S',
+  'skillful help': 'Ayuda hábil S',
+  'ayuda habil s': 'Ayuda hábil S',
+  'ayuda hábil s': 'Ayuda hábil S',
   'helper boost': 'Mejora de ayuda (Eléctrico)',
   'ingredient draw s': 'Ingrediente aleatorio S',
   'ingredient draw s (hyper cutter)': 'Corte Fuerte (Ingrediente aleatorio S)',
@@ -959,6 +985,9 @@ export function normalizeMainSkillName(skillName?: string): string {
   }
   if (lower.includes('esfera aural') || lower.includes('aura sphere')) {
     return 'Esfera Aural (Imán fragmentos S)';
+  }
+  if (lower.includes('ayuda hábil') || lower.includes('ayuda habil') || lower.includes('skillful help')) {
+    return 'Ayuda hábil S';
   }
   if (lower.includes('mimético') || lower.includes('mimetico') || lower.includes('mimic')) {
     return 'Mimético (Copia habilidades)';

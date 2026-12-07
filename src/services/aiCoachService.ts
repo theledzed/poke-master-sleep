@@ -1,5 +1,5 @@
 import { Pokemon, SnorlaxConfig, MealPlan } from '../types/pokemon';
-import { evaluateTeam, isFeastEventActive, isHalloweenEventActive, isDreamShardEventActive, FEAST_NUT } from './optimizer';
+import { evaluateTeam, isFeastEventActive, isHalloweenEventActive, isDreamShardEventActive, isSkillWeekEventActive, FEAST_NUT } from './optimizer';
 import { isSpecialPokemon } from './pokeApiService';
 
 export interface TacticalDigestMember {
@@ -71,6 +71,7 @@ export interface TacticalDigest {
     feastEventActive: boolean;
     halloweenEventActive: boolean;
     dreamShardEventActive: boolean;
+    skillWeekEventActive: boolean;
   };
 }
 
@@ -252,7 +253,8 @@ export function buildTeamTacticalDigest(
       playstyle: config.dayPlaystyle || 'standard',
       feastEventActive: isFeastEventActive(config),
       halloweenEventActive: isHalloweenEventActive(config),
-      dreamShardEventActive: isDreamShardEventActive(config)
+      dreamShardEventActive: isDreamShardEventActive(config),
+      skillWeekEventActive: isSkillWeekEventActive(config)
     }
   };
 }

@@ -3,10 +3,11 @@ import { createPortal } from 'react-dom';
 import { SnorlaxConfig, DishType } from '../types/pokemon';
 import { ISLANDS, BERRIES, POT_SIZES, CANONICAL_BERRIES } from '../data/gameData';
 import { getBerrySpriteUrl, getRankPokeballUrl } from '../services/pokeApiService';
-import { isHalloweenEventActive, isFeastEventActive, isFeastEventLive, isDreamShardEventActive, isDreamShardEventLive, getEffectivePotCapacity } from '../services/optimizer';
+import { isHalloweenEventActive, isFeastEventActive, isFeastEventLive, isDreamShardEventActive, isDreamShardEventLive, isSkillWeekEventActive, isSkillWeekEventLive, getEffectivePotCapacity } from '../services/optimizer';
 import { HalloweenEventModal } from './HalloweenEventModal';
 import { FeastEventModal } from './FeastEventModal';
 import { DreamShardEventModal } from './DreamShardEventModal';
+import { SkillWeekEventModal } from './SkillWeekEventModal';
 import {
   Sparkles,
   MapPin,
@@ -43,12 +44,15 @@ export const SnorlaxSetup: React.FC<SnorlaxSetupProps> = ({
   const [isHalloweenModalOpen, setIsHalloweenModalOpen] = useState(false);
   const [isFeastModalOpen, setIsFeastModalOpen] = useState(false);
   const [isDreamShardModalOpen, setIsDreamShardModalOpen] = useState(false);
+  const [isSkillWeekModalOpen, setIsSkillWeekModalOpen] = useState(false);
 
   const isEventActive = isHalloweenEventActive(config);
   const isFeastLive = isFeastEventLive();
   const isFeastActive = isFeastEventActive(config);
   const isDreamShardLive = isDreamShardEventLive();
   const isDreamShardActive = isDreamShardEventActive(config);
+  const isSkillWeekLive = isSkillWeekEventLive();
+  const isSkillWeekActive = isSkillWeekEventActive(config);
   const isGreengrass = !config.island || config.island === 'greengrass';
   const hasOramFavorite = config.favoriteBerries.some(b => b.trim() === 'Baya Oram');
 
@@ -249,6 +253,72 @@ export const SnorlaxSetup: React.FC<SnorlaxSetupProps> = ({
           </div>
         </div>
       </div>
+
+      {/* SEMANA DE LAS HABILIDADES VOL. 4 BANNER */}
+      {isSkillWeekLive && (
+        <div className="mt-3 p-3 sm:p-3.5 rounded-[22px] bg-gradient-to-r from-violet-950/80 via-indigo-950/80 to-slate-950/85 border border-violet-400/35 backdrop-blur-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[0_4px_20px_rgba(139,92,246,0.18)] relative overflow-hidden animate-fade-in">
+          <div className="absolute -right-8 -top-8 w-28 h-28 bg-violet-500/20 rounded-full blur-2xl pointer-events-none" />
+
+          <div className="flex items-center gap-3 min-w-0 relative z-10">
+            <div className="w-9 h-9 rounded-xl bg-violet-500/25 border border-violet-400/35 flex items-center justify-center text-lg shadow-inner flex-shrink-0">
+              <span>⚡</span>
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-display font-bold text-white text-xs sm:text-sm tracking-tight">
+                  Semana de las habilidades vol. 4
+                </span>
+                <span className={`text-[10px] font-bold px-2 py-0.2 rounded-full border ${
+                  isSkillWeekActive
+                    ? 'bg-violet-500/25 text-violet-200 border-violet-400/35'
+                    : 'bg-white/10 text-white/60 border-white/15'
+                }`}>
+                  {isSkillWeekActive ? 'Bonus Activo' : 'Bonus Pausado'}
+                </span>
+                <span className="text-[10px] font-bold px-2 py-0.2 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/35">
+                  ⚡ Esp. Habilidades ×1,5 • +3 Niv.
+                </span>
+              </div>
+              <div className="flex items-center gap-2 text-[11px] text-violet-200/85 mt-0.5 flex-wrap font-medium">
+                <span>🌋 Debut: Growlithe &amp; Arcanine (Hisui)</span>
+                <span>•</span>
+                <span>🍬 Miniendulzador (50/día)</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 self-end sm:self-auto flex-shrink-0 relative z-10">
+            <button
+              type="button"
+              onClick={() => onChangeConfig({ ...config, skillWeekEventActive: !isSkillWeekActive })}
+              className={`px-3 py-1.5 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5 border ${
+                isSkillWeekActive
+                  ? 'bg-violet-500/25 hover:bg-violet-500/35 text-violet-100 border-violet-400/40'
+                  : 'bg-white/10 hover:bg-white/15 text-white/70 border-white/15'
+              }`}
+              title="Activar o pausar los bonus del evento en el optimizador"
+            >
+              <span>{isSkillWeekActive ? '✓ Activo' : 'Activar'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsSkillWeekModalOpen(true)}
+              className="btn-dreamy-ghost px-3.5 py-1.5 text-xs rounded-full font-bold text-violet-200 border-violet-400/40 hover:bg-violet-500/20 flex items-center gap-1.5"
+            >
+              <span>Ver Guía &amp; Spawns</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* SKILL WEEK VOL. 4 EVENT DETAILS MODAL */}
+      <SkillWeekEventModal
+        isOpen={isSkillWeekModalOpen}
+        onClose={() => setIsSkillWeekModalOpen(false)}
+        config={config}
+        onChangeConfig={onChangeConfig}
+      />
 
       {/* SEMANA DE FRAGMENTOS DE SUEÑOS VOL. 3 BANNER */}
       {isDreamShardLive && (

@@ -129,6 +129,7 @@ export interface SnorlaxConfig {
   halloweenEventActive?: boolean; // Evento de Halloween 2026: Doble Dulce (buff Fantasma, Baya Oram)
   feastEventActive?: boolean;     // Semana de la comilona copiosa vol. 1 (16–23 nov 2026): Frutos Secos de Picoteo, "¡Lo que sea!", +30 puchero
   dreamShardEventActive?: boolean; // Semana de fragmentos de sueños vol. 3 (23–30 nov 2026): Prob. habilidad principal x1,25, Fragmentos x1,5, Miniendulzador
+  skillWeekEventActive?: boolean; // Semana de las habilidades vol. 4 (7–14 dic 2026): Esp. Habilidades x1,5 activación y +3 niveles, Miniendulzador
   dayPlaystyle?: DayPlaystyleMode; // 'standard' (normal), 'busy' (poco tiempo/prioriza inv grande), 'event_recipes' (prioriza recetas evento)
   pinnedPokemonIds?: string[];     // Hasta 2 IDs de Pokémon fijos que el optimizador debe mantener en el equipo
 }

@@ -30,6 +30,7 @@ export const SLEEP_EVOLUTION_MAP: Record<string, string[]> = {
   "Psyduck": ["Golduck"],
   "Mankey": ["Primeape"],
   "Growlithe": ["Arcanine"],
+  "Growlithe (Hisui)": ["Arcanine (Hisui)"],
   "Bellsprout": ["Weepinbell"],
   "Weepinbell": ["Victreebel"],
   "Geodude": ["Graveler"],

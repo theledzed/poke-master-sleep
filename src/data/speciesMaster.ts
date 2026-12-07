@@ -10695,6 +10695,90 @@ export const SPECIES_MASTER_DATA: MasterSpecies[] = [
       }
     },
     "avatarUrl": "/images/avatar/portrait/whimsicott.png"
+  },
+  {
+    "id": "growlithe-hisui",
+    "dexNumber": 58,
+    "name": "Growlithe (Hisui)",
+    "specialty": "Habilidades",
+    "type": "rock",
+    "berry": "Baya Zidra",
+    "mainSkill": "Ayuda hábil S",
+    "baseFrequency": 4400,
+    "frequencyStr": "1h 13min 20s",
+    "ingredientRate": 13.0,
+    "skillRate": 5.3,
+    "carryLimit": 9,
+    "friendshipPoints": 5,
+    "evolutionCount": 0,
+    "evolutionLeft": 1,
+    "isFullyEvolved": false,
+    "sleepType": "snoozing",
+    "ingredients": [
+      "Hierba Picante",
+      "Seta Sabrosa",
+      "Jengibre"
+    ],
+    "ingredientSlots": {
+      "slot1": {
+        "name": "Hierba Picante",
+        "c1": 1,
+        "c2": 2,
+        "c3": 4
+      },
+      "slot2": {
+        "name": "Seta Sabrosa",
+        "c2": 2,
+        "c3": 3
+      },
+      "slot3": {
+        "name": "Jengibre",
+        "c3": 4
+      }
+    },
+    "avatarUrl": "/images/avatar/portrait/growlithehisui.png"
+  },
+  {
+    "id": "arcanine-hisui",
+    "dexNumber": 59,
+    "name": "Arcanine (Hisui)",
+    "specialty": "Habilidades",
+    "type": "rock",
+    "berry": "Baya Zidra",
+    "mainSkill": "Ayuda hábil S",
+    "baseFrequency": 2600,
+    "frequencyStr": "43 min 20s",
+    "ingredientRate": 13.0,
+    "skillRate": 5.2,
+    "carryLimit": 17,
+    "friendshipPoints": 20,
+    "evolutionCount": 1,
+    "evolutionLeft": 0,
+    "isFullyEvolved": true,
+    "sleepType": "snoozing",
+    "ingredients": [
+      "Hierba Picante",
+      "Seta Sabrosa",
+      "Jengibre"
+    ],
+    "ingredientSlots": {
+      "slot1": {
+        "name": "Hierba Picante",
+        "c1": 1,
+        "c2": 2,
+        "c3": 4
+      },
+      "slot2": {
+        "name": "Seta Sabrosa",
+        "c2": 2,
+        "c3": 3
+      },
+      "slot3": {
+        "name": "Jengibre",
+        "c3": 4
+      }
+    },
+    "avatarUrl": "/images/avatar/portrait/arcaninehisui.png"
   }
 ];
 
@@ -10707,13 +10791,40 @@ for (const species of SPECIES_MASTER_DATA) {
   SPECIES_LOOKUP.set(species.id, species);
 }
 
+// Explicit regional form aliases so "Growlithe (Forma de Hisui)" / "Hisuian Growlithe" never collide with Kanto forms
+const REGIONAL_ALIASES: Record<string, string> = {
+  growlitheformadehisui: 'growlithe-hisui',
+  growlithedehisui: 'growlithe-hisui',
+  hisuiangrowlithe: 'growlithe-hisui',
+  arcanineformadehisui: 'arcanine-hisui',
+  arcaninedehisui: 'arcanine-hisui',
+  hisuianarcanine: 'arcanine-hisui',
+  vulpixformadealola: 'vulpix-alola',
+  vulpixdealola: 'vulpix-alola',
+  alolanvulpix: 'vulpix-alola',
+  ninetalesformadealola: 'ninetales-alola',
+  ninetalesdealola: 'ninetales-alola',
+  alolanninetales: 'ninetales-alola',
+  wooperformadepaldea: 'wooper-paldea',
+  wooperdepaldea: 'wooper-paldea',
+  paldeanwooper: 'wooper-paldea'
+};
+
+for (const [alias, targetId] of Object.entries(REGIONAL_ALIASES)) {
+  const target = SPECIES_LOOKUP.get(targetId);
+  if (target) SPECIES_LOOKUP.set(alias, target);
+}
+
+// Pre-sort lookup entries by key length descending so more specific regional forms win over base species on substring fallback
+const SPECIES_LOOKUP_BY_SPECIFICITY = Array.from(SPECIES_LOOKUP.entries()).sort((a, b) => b[0].length - a[0].length);
+
 export function getSpeciesMasterData(query: string): MasterSpecies | undefined {
   if (!query) return undefined;
   const clean = query.toLowerCase().trim().replace(/[^a-z0-9]/g, '');
   if (SPECIES_LOOKUP.has(clean)) {
     return SPECIES_LOOKUP.get(clean);
   }
-  for (const [key, entry] of SPECIES_LOOKUP.entries()) {
+  for (const [key, entry] of SPECIES_LOOKUP_BY_SPECIFICITY) {
     if (clean.includes(key) || key.includes(clean)) {
       return entry;
     }
