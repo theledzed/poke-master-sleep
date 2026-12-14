@@ -105,17 +105,108 @@ export interface EstadoRango {
   porcentajeProgresoSiguiente: number; // 0 a 100
 }
 
+export interface IslaMetadata {
+  id: IslaId;
+  nombre: string;
+  nombreCorto: string;
+  emoji: string;
+  /** Factor aproximado de exigencia de vigor respecto a Isla Verdegal (en Máster 1) */
+  factorMaster1: number;
+  /** Factor aproximado en rangos iniciales/medios (en Ultra 1) */
+  factorUltra1: number;
+  orden: number;
+}
+
+export const ISLAS_METADATA: Record<IslaId, IslaMetadata> = {
+  verdegal: {
+    id: 'verdegal',
+    nombre: 'Isla Verdegal',
+    nombreCorto: 'Verdegal',
+    emoji: '🌿',
+    factorMaster1: 1.0,
+    factorUltra1: 1.0,
+    orden: 0
+  },
+  turquesa: {
+    id: 'turquesa',
+    nombre: 'Playa Turquesa',
+    nombreCorto: 'Turquesa',
+    emoji: '🏖️',
+    factorMaster1: Number((UMBRALES_ISLAS.turquesa[15] / UMBRALES_ISLAS.verdegal[15]).toFixed(1)),
+    factorUltra1: Number((UMBRALES_ISLAS.turquesa[10] / UMBRALES_ISLAS.verdegal[10]).toFixed(1)),
+    orden: 1
+  },
+  pardagris: {
+    id: 'pardagris',
+    nombre: 'Cueva Pardagrís',
+    nombreCorto: 'Pardagrís',
+    emoji: '🌋',
+    factorMaster1: Number((UMBRALES_ISLAS.pardagris[15] / UMBRALES_ISLAS.verdegal[15]).toFixed(1)),
+    factorUltra1: Number((UMBRALES_ISLAS.pardagris[10] / UMBRALES_ISLAS.verdegal[10]).toFixed(1)),
+    orden: 2
+  },
+  galanto: {
+    id: 'galanto',
+    nombre: 'Tundra Galanto',
+    nombreCorto: 'Tundra',
+    emoji: '❄️',
+    factorMaster1: Number((UMBRALES_ISLAS.galanto[15] / UMBRALES_ISLAS.verdegal[15]).toFixed(1)),
+    factorUltra1: Number((UMBRALES_ISLAS.galanto[10] / UMBRALES_ISLAS.verdegal[10]).toFixed(1)),
+    orden: 3
+  },
+  lazulita: {
+    id: 'lazulita',
+    nombre: 'Lago Lazulita',
+    nombreCorto: 'Lazulita',
+    emoji: '💎',
+    factorMaster1: Number((UMBRALES_ISLAS.lazulita[15] / UMBRALES_ISLAS.verdegal[15]).toFixed(1)),
+    factorUltra1: Number((UMBRALES_ISLAS.lazulita[10] / UMBRALES_ISLAS.verdegal[10]).toFixed(1)),
+    orden: 4
+  },
+  central_dorada: {
+    id: 'central_dorada',
+    nombre: 'Antigua Central Dorada',
+    nombreCorto: 'Central Dorada',
+    emoji: '⚡',
+    factorMaster1: Number((UMBRALES_ISLAS.central_dorada[15] / UMBRALES_ISLAS.verdegal[15]).toFixed(1)),
+    factorUltra1: Number((UMBRALES_ISLAS.central_dorada[10] / UMBRALES_ISLAS.verdegal[10]).toFixed(1)),
+    orden: 5
+  },
+  desfiladero_ambar: {
+    id: 'desfiladero_ambar',
+    nombre: 'Desfiladero Ámbar',
+    nombreCorto: 'Desf. Ámbar',
+    emoji: '🏜️',
+    factorMaster1: Number((UMBRALES_ISLAS.desfiladero_ambar[15] / UMBRALES_ISLAS.verdegal[15]).toFixed(1)),
+    factorUltra1: Number((UMBRALES_ISLAS.desfiladero_ambar[10] / UMBRALES_ISLAS.verdegal[10]).toFixed(1)),
+    orden: 6
+  },
+  verdegal_experto: {
+    id: 'verdegal_experto',
+    nombre: 'Isla Verdegal (Experto)',
+    nombreCorto: 'Verdegal Exp.',
+    emoji: '👑',
+    factorMaster1: Number((UMBRALES_ISLAS.verdegal_experto[15] / UMBRALES_ISLAS.verdegal[15]).toFixed(1)),
+    factorUltra1: Number((UMBRALES_ISLAS.verdegal_experto[10] / UMBRALES_ISLAS.verdegal[10]).toFixed(1)),
+    orden: 7
+  }
+};
+
+export const ISLAS_NO_VERDEGAL: IslaMetadata[] = Object.values(ISLAS_METADATA)
+  .filter(i => i.id !== 'verdegal')
+  .sort((a, b) => a.orden - b.orden);
+
 // Map common internal IDs to IslaId
 export function normalizeIslaId(raw: string): IslaId {
   const clean = (raw || '').toLowerCase().trim();
-  if (clean.includes('experto')) return 'verdegal_experto';
+  if (clean.includes('expert')) return 'verdegal_experto';
   if (clean === 'greengrass' || clean.includes('verdegal')) return 'verdegal';
   if (clean === 'cyan' || clean.includes('turquesa')) return 'turquesa';
   if (clean === 'taupe' || clean.includes('pard') || clean.includes('cueva')) return 'pardagris';
   if (clean === 'snowdrop' || clean.includes('nieven') || clean.includes('galanto') || clean.includes('tundra')) return 'galanto';
   if (clean === 'lapis' || clean.includes('lazulita') || clean.includes('lago')) return 'lazulita';
   if (clean === 'powerplant' || clean.includes('central') || clean.includes('dorada')) return 'central_dorada';
-  if (clean.includes('ambar') || clean.includes('desfiladero')) return 'desfiladero_ambar';
+  if (clean.includes('amber') || clean.includes('ambar') || clean.includes('ámbar') || clean.includes('desfiladero')) return 'desfiladero_ambar';
   return 'verdegal';
 }
 
@@ -159,4 +250,135 @@ export function calcularRangoSnorlax(islaRaw: string, vigorAcumulado: number): E
     vigorFaltanteSiguiente: Math.round(faltante),
     porcentajeProgresoSiguiente: progreso
   };
+}
+
+export interface EquivalenciaVerdegal {
+  islaId: IslaId;
+  islaMeta: IslaMetadata;
+  esVerdegal: boolean;
+  vigor: number;
+  estadoIsla: EstadoRango;
+  estadoVerdegal: EstadoRango;
+  /** Cuántos rangos más arriba estarías en Isla Verdegal con el mismo vigor */
+  diferenciaRangos: number;
+  /** Cuántas veces más vigor exige esta isla respecto a Verdegal en este escalón */
+  factorExigencia: number;
+  /** Mensaje empático y motivacional para dar perspectiva real al progreso */
+  mensajeMotivacional: string;
+}
+
+/**
+ * Traduce un vigor acumulado en cualquier isla a su liga equivalente en Isla Verdegal.
+ */
+export function calcularEquivalenciaVerdegal(
+  islaRaw: string,
+  vigorAcumulado: number
+): EquivalenciaVerdegal {
+  const islaId = normalizeIslaId(islaRaw);
+  const islaMeta = ISLAS_METADATA[islaId];
+  const vigor = Math.max(0, Math.round(vigorAcumulado));
+  const estadoIsla = calcularRangoSnorlax(islaId, vigor);
+  const estadoVerdegal = calcularRangoSnorlax('verdegal', vigor);
+  const diferenciaRangos = Math.max(0, estadoVerdegal.indiceRango - estadoIsla.indiceRango);
+
+  const umbralesIsla = UMBRALES_ISLAS[islaId];
+  const umbralesVerdegal = UMBRALES_ISLAS.verdegal;
+  const refIdx = estadoIsla.indiceRango > 0 ? estadoIsla.indiceRango : 1;
+  const factorExigencia =
+    islaId === 'verdegal'
+      ? 1.0
+      : Number((umbralesIsla[refIdx] / Math.max(1, umbralesVerdegal[refIdx])).toFixed(1));
+
+  let mensajeMotivacional = 'Estás en Isla Verdegal (escala base 1.0× de referencia).';
+  if (islaId !== 'verdegal') {
+    if (vigor <= 0) {
+      mensajeMotivacional = `${islaMeta.nombre} pide ~×${islaMeta.factorUltra1} más vigor que Verdegal. No te desanimes si las ligas suben más despacio: ¡tu vigor real vale mucho más!`;
+    } else if (diferenciaRangos >= 10) {
+      mensajeMotivacional = `¡Vas volando! Aunque aquí marques ${estadoIsla.rangoActual}, en Isla Verdegal ya irías en ${estadoVerdegal.rangoActual} (+${diferenciaRangos} ligas arriba · ×${factorExigencia} exigencia).`;
+    } else if (diferenciaRangos >= 4) {
+      mensajeMotivacional = `¡No vas lento! ${islaMeta.nombre} pide ×${factorExigencia} más vigor que Verdegal: tu avance ya equivale a ${estadoVerdegal.rangoActual} (+${diferenciaRangos} ligas).`;
+    } else if (diferenciaRangos >= 1) {
+      mensajeMotivacional = `Buen ritmo: con este mismo vigor estarías ${diferenciaRangos} ${diferenciaRangos === 1 ? 'liga' : 'ligas'} arriba en Isla Verdegal (${estadoVerdegal.rangoActual}).`;
+    } else {
+      mensajeMotivacional = `¡Techo absoluto! Incluso en ${islaMeta.nombre} alcanzaste ${estadoIsla.rangoActual} (equivale al máximo ${estadoVerdegal.rangoActual} en Verdegal).`;
+    }
+  }
+
+  return {
+    islaId,
+    islaMeta,
+    esVerdegal: islaId === 'verdegal',
+    vigor,
+    estadoIsla,
+    estadoVerdegal,
+    diferenciaRangos,
+    factorExigencia,
+    mensajeMotivacional
+  };
+}
+
+export interface FilaEquivalenciaRango {
+  indiceRango: number;
+  rangoIsla: NombreRango;
+  vigorInicio: number;
+  vigorFin: number;
+  rangoVerdegalInicio: NombreRango;
+  indiceVerdegalInicio: number;
+  rangoVerdegalFin: NombreRango;
+  indiceVerdegalFin: number;
+  saltoRangos: number;
+  factorVsVerdegal: number;
+  categoria: 'Común' | 'Súper' | 'Ultra' | 'Máster';
+}
+
+export function getCategoriaRango(rango: NombreRango): 'Común' | 'Súper' | 'Ultra' | 'Máster' {
+  if (rango.startsWith('Máster')) return 'Máster';
+  if (rango.startsWith('Ultra')) return 'Ultra';
+  if (rango.startsWith('Súper')) return 'Súper';
+  return 'Común';
+}
+
+/**
+ * Dado un índice de rango (0..34) en una isla, calcula qué rango(s) de Isla Verdegal cubre ese escalón.
+ */
+export function obtenerEquivalenciaPorRango(islaRaw: string, indiceRango: number): FilaEquivalenciaRango {
+  const islaId = normalizeIslaId(islaRaw);
+  const idx = Math.max(0, Math.min(NOMBRES_RANGOS.length - 1, indiceRango));
+  const umbralesIsla = UMBRALES_ISLAS[islaId];
+  const umbralesVerdegal = UMBRALES_ISLAS.verdegal;
+
+  const vigorInicio = umbralesIsla[idx];
+  const vigorFin = idx < umbralesIsla.length - 1 ? Math.max(vigorInicio, umbralesIsla[idx + 1] - 1) : umbralesIsla[idx];
+
+  const estadoVgInicio = calcularRangoSnorlax('verdegal', vigorInicio);
+  const estadoVgFin = calcularRangoSnorlax('verdegal', vigorFin);
+
+  const refIdx = idx > 0 ? idx : 1;
+  const factorVsVerdegal =
+    islaId === 'verdegal'
+      ? 1.0
+      : Number((umbralesIsla[refIdx] / Math.max(1, umbralesVerdegal[refIdx])).toFixed(1));
+
+  const rangoIsla = NOMBRES_RANGOS[idx];
+
+  return {
+    indiceRango: idx,
+    rangoIsla,
+    vigorInicio,
+    vigorFin,
+    rangoVerdegalInicio: estadoVgInicio.rangoActual,
+    indiceVerdegalInicio: estadoVgInicio.indiceRango,
+    rangoVerdegalFin: estadoVgFin.rangoActual,
+    indiceVerdegalFin: estadoVgFin.indiceRango,
+    saltoRangos: Math.max(0, estadoVgInicio.indiceRango - idx),
+    factorVsVerdegal,
+    categoria: getCategoriaRango(rangoIsla)
+  };
+}
+
+/**
+ * Construye la tabla completa de 35 escalones (Común 1 → Máster 20) comparando una isla vs Isla Verdegal.
+ */
+export function construirTablaEquivalenciaVerdegal(islaRaw: string): FilaEquivalenciaRango[] {
+  return NOMBRES_RANGOS.map((_, idx) => obtenerEquivalenciaPorRango(islaRaw, idx));
 }

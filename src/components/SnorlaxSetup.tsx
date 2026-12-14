@@ -4,10 +4,17 @@ import { SnorlaxConfig, DishType } from '../types/pokemon';
 import { ISLANDS, BERRIES, POT_SIZES, CANONICAL_BERRIES } from '../data/gameData';
 import { getBerrySpriteUrl, getRankPokeballUrl } from '../services/pokeApiService';
 import { isHalloweenEventActive, isFeastEventActive, isFeastEventLive, isDreamShardEventActive, isDreamShardEventLive, isSkillWeekEventActive, isSkillWeekEventLive, getEffectivePotCapacity } from '../services/optimizer';
+import {
+  ISLAS_METADATA,
+  normalizeIslaId,
+  calcularEquivalenciaVerdegal,
+  obtenerEquivalenciaPorRango
+} from '../data/islandRanks';
 import { HalloweenEventModal } from './HalloweenEventModal';
 import { FeastEventModal } from './FeastEventModal';
 import { DreamShardEventModal } from './DreamShardEventModal';
 import { SkillWeekEventModal } from './SkillWeekEventModal';
+import { IslandRankEquivalenceModal } from './IslandRankEquivalenceModal';
 import {
   Sparkles,
   MapPin,
@@ -22,7 +29,8 @@ import {
   X,
   Tent,
   Zap,
-  RotateCcw
+  RotateCcw,
+  Scale
 } from 'lucide-react';
 
 interface SnorlaxSetupProps {
@@ -45,6 +53,7 @@ export const SnorlaxSetup: React.FC<SnorlaxSetupProps> = ({
   const [isFeastModalOpen, setIsFeastModalOpen] = useState(false);
   const [isDreamShardModalOpen, setIsDreamShardModalOpen] = useState(false);
   const [isSkillWeekModalOpen, setIsSkillWeekModalOpen] = useState(false);
+  const [isRankEquivModalOpen, setIsRankEquivModalOpen] = useState(false);
 
   const isEventActive = isHalloweenEventActive(config);
   const isFeastLive = isFeastEventLive();
@@ -54,6 +63,17 @@ export const SnorlaxSetup: React.FC<SnorlaxSetupProps> = ({
   const isSkillWeekLive = isSkillWeekEventLive();
   const isSkillWeekActive = isSkillWeekEventActive(config);
   const isGreengrass = !config.island || config.island === 'greengrass';
+  const normalizedIslandId = normalizeIslaId(config.island);
+  const currentIslandMeta = ISLAS_METADATA[normalizedIslandId];
+  const calibratedVigor = config.midWeekProgress?.isCalibrated && (config.midWeekProgress?.currentVigor || 0) > 0
+    ? config.midWeekProgress.currentVigor
+    : 0;
+  const currentVerdegalEquiv = normalizedIslandId !== 'verdegal' && calibratedVigor > 0
+    ? calcularEquivalenciaVerdegal(normalizedIslandId, calibratedVigor)
+    : null;
+  const ultra1Equiv = normalizedIslandId !== 'verdegal'
+    ? obtenerEquivalenciaPorRango(normalizedIslandId, 10)
+    : null;
   const hasOramFavorite = config.favoriteBerries.some(b => b.trim() === 'Baya Oram');
 
   const handleQuickSetOram = () => {
@@ -199,6 +219,31 @@ export const SnorlaxSetup: React.FC<SnorlaxSetupProps> = ({
                     🏕️ Pase
                   </span>
                 )}
+                {normalizedIslandId !== 'verdegal' ? (
+                  <button
+                    type="button"
+                    onClick={() => setIsRankEquivModalOpen(true)}
+                    className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/35 backdrop-blur-md transition-colors flex items-center gap-1 cursor-pointer"
+                    title="Ver a qué liga de Isla Verdegal equivale tu avance en esta isla"
+                  >
+                    <Scale className="w-2.5 h-2.5 text-emerald-300" />
+                    <span>
+                      {currentVerdegalEquiv
+                        ? `Hoy ≈ ${currentVerdegalEquiv.estadoVerdegal.rangoActual} en Verdegal`
+                        : `×${currentIslandMeta.factorMaster1} vs Verdegal`}
+                    </span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setIsRankEquivModalOpen(true)}
+                    className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white/[0.06] hover:bg-emerald-500/20 text-slate-300 hover:text-emerald-200 border border-white/10 hover:border-emerald-400/35 backdrop-blur-md transition-colors flex items-center gap-1 cursor-pointer"
+                    title="Comparar ligas de otras islas respecto a Isla Verdegal"
+                  >
+                    <Scale className="w-2.5 h-2.5 text-emerald-300" />
+                    <span>Comparar Islas</span>
+                  </button>
+                )}
               </div>
 
               {/* Badges: Menu + Pot + 3 Berries */}
@@ -253,6 +298,14 @@ export const SnorlaxSetup: React.FC<SnorlaxSetupProps> = ({
           </div>
         </div>
       </div>
+
+      {/* ISLAND RANK EQUIVALENCE VS VERDEGAL MODAL */}
+      <IslandRankEquivalenceModal
+        isOpen={isRankEquivModalOpen}
+        onClose={() => setIsRankEquivModalOpen(false)}
+        currentIslandRaw={config.island}
+        currentCalibratedVigor={calibratedVigor}
+      />
 
       {/* SEMANA DE LAS HABILIDADES VOL. 4 BANNER */}
       {isSkillWeekLive && (
@@ -596,6 +649,28 @@ export const SnorlaxSetup: React.FC<SnorlaxSetupProps> = ({
                         </option>
                       ))}
                     </select>
+
+                    {normalizedIslandId !== 'verdegal' && ultra1Equiv && (
+                      <div className="mt-2.5 p-3 rounded-2xl bg-emerald-950/45 border border-emerald-400/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-emerald-100/90">
+                        <div className="flex items-start gap-2">
+                          <Scale className="w-4 h-4 text-emerald-300 flex-shrink-0 mt-0.5" />
+                          <span>
+                            <strong>{currentIslandMeta.nombre}</strong> exige{' '}
+                            <strong className="text-white">×{currentIslandMeta.factorUltra1}</strong> más vigor en rangos medios y{' '}
+                            <strong className="text-white">×{currentIslandMeta.factorMaster1}</strong> en Máster 1 respecto a Isla Verdegal
+                            {' '}(llegar a <strong>Ultra 1</strong> aquí equivale a{' '}
+                            <strong className="text-emerald-200">{ultra1Equiv.rangoVerdegalInicio}</strong> en Verdegal).
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setIsRankEquivModalOpen(true)}
+                          className="self-start sm:self-auto px-2.5 py-1 rounded-full bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-100 border border-emerald-400/40 font-bold whitespace-nowrap transition-colors"
+                        >
+                          Ver Tabla ⚖️
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   <div>

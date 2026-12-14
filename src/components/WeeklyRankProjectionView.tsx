@@ -12,11 +12,14 @@ import {
 } from '../services/weeklyProjector';
 import {
   IslaId,
+  ISLAS_METADATA,
   normalizeIslaId,
   calcularRangoSnorlax,
+  calcularEquivalenciaVerdegal,
   NombreRango
 } from '../data/islandRanks';
 import { getRankPokeballUrl } from '../services/pokeApiService';
+import { IslandRankEquivalenceModal } from './IslandRankEquivalenceModal';
 import {
   Trophy,
   Calendar,
@@ -40,7 +43,9 @@ import {
   Utensils,
   Moon,
   Sun,
-  AlertCircle
+  AlertCircle,
+  Scale,
+  ArrowRight
 } from 'lucide-react';
 
 interface WeeklyRankProjectionViewProps {
@@ -111,6 +116,8 @@ export const WeeklyRankProjectionView: React.FC<WeeklyRankProjectionViewProps> =
   });
   const [hidePastDays, setHidePastDays] = useState<boolean>(false);
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
+  const [isEquivalenceModalOpen, setIsEquivalenceModalOpen] = useState<boolean>(false);
+  const [showVerdegalTimeline, setShowVerdegalTimeline] = useState<boolean>(true);
 
   // Sync state if config.midWeekProgress updates from outside (e.g. cloud sync)
   useEffect(() => {
@@ -680,8 +687,19 @@ export const WeeklyRankProjectionView: React.FC<WeeklyRankProjectionViewProps> =
                 : 'PROYECCIÓN ESTIMADA DE LA SEMANA'}
             </span>
             <span className="text-xs text-[var(--text-creamy)] tabular-nums bg-white/[0.06] border border-white/10 px-3 py-0.5 rounded-full font-bold">
-              🏝️ Isla: <span className="text-white capitalize font-black">{islaId.replace('_', ' ')}</span>
+              {ISLAS_METADATA[islaId].emoji} Isla: <span className="text-white font-black">{ISLAS_METADATA[islaId].nombre}</span>
             </span>
+            {islaId !== 'verdegal' && (
+              <button
+                type="button"
+                onClick={() => setIsEquivalenceModalOpen(true)}
+                className="text-[11px] text-emerald-200 hover:text-white bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 px-3 py-0.5 rounded-full font-bold transition-colors flex items-center gap-1"
+                title="Abrir traductor interactivo de ligas contra Isla Verdegal"
+              >
+                <Scale className="w-3 h-3 text-emerald-300" />
+                <span>×{ISLAS_METADATA[islaId].factorMaster1} vs Verdegal</span>
+              </button>
+            )}
           </div>
 
           {isCalibrated && (
@@ -765,6 +783,91 @@ export const WeeklyRankProjectionView: React.FC<WeeklyRankProjectionViewProps> =
             </span>
           </div>
         </div>
+
+        {/* Equivalencia Real vs Isla Verdegal (Solo cuando estás en otra isla) */}
+        {islaId !== 'verdegal' && (() => {
+          const equivFinal = calcularEquivalenciaVerdegal(islaId, vigorFinalSemana);
+          const equivHoy = isCalibrated ? calcularEquivalenciaVerdegal(islaId, actualCalibratedPoints) : null;
+          return (
+            <div className="relative z-10 rounded-2xl bg-gradient-to-r from-emerald-950/60 via-teal-950/45 to-indigo-950/50 border border-emerald-400/35 p-3.5 sm:p-4 shadow-inner space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/40 flex items-center gap-1">
+                    <span>🌿</span>
+                    <span>Equivalencia en Isla Verdegal</span>
+                  </span>
+                  <span className="text-[11px] text-emerald-100/80 font-medium">
+                    {ISLAS_METADATA[islaId].nombre} pide <strong className="text-white">×{equivHoy ? equivHoy.factorExigencia : equivFinal.factorExigencia}</strong> más vigor que Verdegal
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setIsEquivalenceModalOpen(true)}
+                  className="self-start sm:self-auto px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-400/20 hover:bg-emerald-400/30 text-emerald-100 border border-emerald-400/40 transition-colors flex items-center gap-1.5"
+                >
+                  <Scale className="w-3 h-3 text-emerald-300" />
+                  <span>Ver Traductor &amp; Tabla</span>
+                </button>
+              </div>
+
+              <div className={`grid grid-cols-1 ${equivHoy ? 'sm:grid-cols-2' : ''} gap-2.5`}>
+                {equivHoy && (
+                  <div className="p-3 rounded-xl bg-black/25 border border-emerald-400/25 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-300 block">
+                        🎮 Tu avance HOY ({actualCalibratedPoints.toLocaleString()} pts)
+                      </span>
+                      <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                        <span className="text-xs font-bold text-slate-300">{equivHoy.estadoIsla.rangoActual} aquí</span>
+                        <ArrowRight className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+                        <img
+                          src={getRankPokeballUrl(equivHoy.estadoVerdegal.rangoActual)}
+                          alt=""
+                          className="w-4 h-4 object-contain"
+                        />
+                        <span className="text-sm font-black text-white">{equivHoy.estadoVerdegal.rangoActual}</span>
+                      </div>
+                    </div>
+                    {equivHoy.diferenciaRangos > 0 && (
+                      <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/35 tabular-nums flex-shrink-0">
+                        +{equivHoy.diferenciaRangos} ligas
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                <div className="p-3 rounded-xl bg-black/25 border border-white/10 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-purple-200 block">
+                      🏁 Proyección al Domingo (~{vigorFinalSemana.toLocaleString()} pts)
+                    </span>
+                    <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                      <span className="text-xs font-bold text-slate-300">{equivFinal.estadoIsla.rangoActual} aquí</span>
+                      <ArrowRight className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+                      <img
+                        src={getRankPokeballUrl(equivFinal.estadoVerdegal.rangoActual)}
+                        alt=""
+                        className="w-4 h-4 object-contain"
+                      />
+                      <span className="text-sm font-black text-white">{equivFinal.estadoVerdegal.rangoActual}</span>
+                    </div>
+                  </div>
+                  {equivFinal.diferenciaRangos > 0 && (
+                    <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/35 tabular-nums flex-shrink-0">
+                      +{equivFinal.diferenciaRangos} ligas
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <p className="text-[11px] text-emerald-100/85 leading-relaxed flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-emerald-300 flex-shrink-0" />
+                <span>{equivHoy ? equivHoy.mensajeMotivacional : equivFinal.mensajeMotivacional}</span>
+              </p>
+            </div>
+          );
+        })()}
 
         {/* Banner de Eficiencia de Campamento (Ritmo Real vs. Teórico) */}
         {isCalibrated && (
@@ -1121,6 +1224,22 @@ export const WeeklyRankProjectionView: React.FC<WeeklyRankProjectionViewProps> =
               </button>
             </div>
 
+            {islaId !== 'verdegal' && (
+              <button
+                type="button"
+                onClick={() => setShowVerdegalTimeline(!showVerdegalTimeline)}
+                className={`text-xs px-2.5 py-1.5 rounded-xl font-bold border transition-all flex items-center gap-1.5 ${
+                  showVerdegalTimeline
+                    ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40'
+                    : 'bg-white/[0.04] text-slate-400 border-white/10 hover:text-white'
+                }`}
+                title="Mostrar u ocultar el rango equivalente en Isla Verdegal debajo de cada día"
+              >
+                <span>🌿</span>
+                <span>Equiv. Verdegal</span>
+              </button>
+            )}
+
             {isCalibrated && pastDaysCount > 0 && (
               <button
                 type="button"
@@ -1170,6 +1289,10 @@ export const WeeklyRankProjectionView: React.FC<WeeklyRankProjectionViewProps> =
                   }
 
                   const rankTheme = getRankTheme(displayRank);
+                  const verdegalDayRank =
+                    islaId !== 'verdegal' && showVerdegalTimeline
+                      ? calcularRangoSnorlax('verdegal', displayVigorTotal).rangoActual
+                      : null;
 
                   return (
                     <div
@@ -1257,16 +1380,26 @@ export const WeeklyRankProjectionView: React.FC<WeeklyRankProjectionViewProps> =
                         )}
                       </div>
 
-                      {/* Rango al final del día (Clean floating badge without dividing border) */}
-                      <div className="mt-2.5 pt-1 flex items-center justify-center gap-1.5">
-                        <img
-                          src={getRankPokeballUrl(displayRank)}
-                          alt={displayRank}
-                          className="w-4 h-4 object-contain flex-shrink-0"
-                        />
-                        <span className={`text-[10px] font-black px-2 py-0.5 rounded-full truncate uppercase tracking-wider ${rankTheme.pillBg}`}>
-                          {displayRank}
-                        </span>
+                      {/* Rango al final del día (Clean floating badge + Verdegal equivalent) */}
+                      <div className="mt-2.5 pt-1 flex flex-col items-center gap-1">
+                        <div className="flex items-center justify-center gap-1.5">
+                          <img
+                            src={getRankPokeballUrl(displayRank)}
+                            alt={displayRank}
+                            className="w-4 h-4 object-contain flex-shrink-0"
+                          />
+                          <span className={`text-[10px] font-black px-2 py-0.5 rounded-full truncate uppercase tracking-wider ${rankTheme.pillBg}`}>
+                            {displayRank}
+                          </span>
+                        </div>
+                        {verdegalDayRank && (
+                          <span
+                            className="text-[9px] font-bold text-emerald-300/90 bg-emerald-500/10 border border-emerald-400/25 px-1.5 py-0.2 rounded-full truncate max-w-full"
+                            title={`Con ${displayVigorTotal.toLocaleString()} pts estarías en ${verdegalDayRank} en Isla Verdegal`}
+                          >
+                            🌿 ≈ {verdegalDayRank}
+                          </span>
+                        )}
                       </div>
                     </div>
                   );
@@ -1394,6 +1527,15 @@ export const WeeklyRankProjectionView: React.FC<WeeklyRankProjectionViewProps> =
           </div>
         </div>
       </div>
+
+      {/* Interactive Island Rank Equivalence Modal */}
+      <IslandRankEquivalenceModal
+        isOpen={isEquivalenceModalOpen}
+        onClose={() => setIsEquivalenceModalOpen(false)}
+        currentIslandRaw={config.island}
+        currentCalibratedVigor={isCalibrated ? actualCalibratedPoints : 0}
+        projectedSundayVigor={vigorFinalSemana}
+      />
     </div>
   );
 };

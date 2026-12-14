@@ -903,5 +903,17 @@ export const ISLANDS = [
     name: 'Antigua Central Eléctrica Dorada',
     description: 'Bayas fijas: Eléctrico, Fantasma, Acero',
     fixedBerries: ['Baya Uvav', 'Baya Oram', 'Baya Andano']
+  },
+  {
+    id: 'amber',
+    name: 'Desfiladero Ámbar',
+    description: 'Bayas fijas: Bicho, Veneno, Dragón',
+    fixedBerries: ['Baya Ziuela', 'Baya Atania', 'Baya Rimoya']
+  },
+  {
+    id: 'greengrass_expert',
+    name: 'Isla Verdegal (Modo Experto)',
+    description: '1 baya principal + 2 secundarias aleatorias (Dificultad extrema)',
+    fixedBerries: []
   }
 ];
